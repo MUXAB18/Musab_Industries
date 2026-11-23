@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D T-Shirt</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #e9e9ec; overflow: hidden; font-family: -apple-system, system-ui, sans-serif; }
+  canvas { display: block; touch-action: none; }
+  .ui { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 10px; align-items: center;
+        background: rgba(255,255,255,.88); backdrop-filter: blur(8px); padding: 8px 12px; border-radius: 999px;
+        box-shadow: 0 2px 12px rgba(0,0,0,.14); font-size: 13px; color: #333; white-space: nowrap; }
+  .ui button { border: 0; background: #111; color: #fff; padding: 7px 14px; border-radius: 999px; font: inherit; cursor: pointer; }
+  .ui button.alt { background: #e3e3e3; color: #111; }
+  .sw { width: 22px; height: 22px; padding: 0 !important; border-radius: 50% !important; border: 2px solid #fff !important;
+        box-shadow: 0 0 0 1px #bbb; }
+  .sw.on { box-shadow: 0 0 0 2px #111; }
+  .hint { color: #666; }
+  @media (max-width: 640px) { .hint { display: none; } }
+</style>
+</head>
+<body>
+<div class="ui">
+  <span class="hint">Drag to rotate · scroll to zoom · right-drag to pan</span>
+  <span id="swatches" style="display:flex;gap:6px"></span>
+  <button id="spin" class="alt">Auto-spin</button>
+  <button id="reset">Reset</button>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { TrackballControls } from 'three/addons/controls/TrackballControls.js';
+
+/* ------------------------------------------------------------------
+   Garment = front panel + back panel + collar ring + hem rolls.
+   Both panels are cut from the photo's outline. They are stitched together
+   along the shoulder / sleeve / side seams (height 0 there) and balloon
+   apart everywhere else, leaving real open cuffs, an open hem and a real
+   neck hole, so you can look inside the shirt.
+------------------------------------------------------------------- */
+const SIZE = 1024, G = 320, DEPTH = 0.22, ROUND = 140;   // image px, grid, half-thickness, seam round-over (px)
+const CX = 511;
+const M = ([x, y]) => [2 * CX - x, y];
+const toWorld = (px, py) => [(px - 512) / 512, (512 - py) / 512];
+
+// left half of the outline (image px). Edge i->i+1 is a seam when LS[i] = 1, open (cuff / hem) when 0
+const L = [[402,100],[300,138],[226,170],[208,192],[168,280],[128,370],[102,430],
+           [104,440],[150,468],[216,490],[276,496],
+           [288,530],[291,700],[292,880],[298,920],
+           [330,927],[420,929],[511,929]];
+const LS = [1,1,1,1,1,1, 0,0,0,0, 1,1,1,1, 0,0,0];
+const NECK_A = 109;
+
+function outline(drop) {                       // drop: how far the neckline dips (+ = down, - = up)
+  const pts = [], seam = [];
+  L.forEach((p, i) => { pts.push(p); seam.push(i < 17 ? LS[i] : LS[16]); });
+  for (let i = 16; i >= 0; i--) { pts.push(M(L[i])); seam.push(i > 0 ? LS[i - 1] : 1); }
+  const N = 28;
+  for (let k = 1; k < N; k++) {
+    const u = (k / N) * Math.PI;
+    pts.push([CX + NECK_A * Math.cos(u), 100 + drop * Math.sin(u)]); seam.push(1);
+  }
+  return { pts, seam };
+}
+
+function distSeg(px, py, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(px - (a[0] + t * dx), py - (a[1] + t * dy));
+}
+
+function buildPanel(drop) {
+  const { pts, seam } = outline(drop);
+  const segs = [];
+  pts.forEach((p, i) => { if (seam[i]) segs.push([p, pts[(i + 1) % pts.length]]); });
+  const height = (px, py) => {
+    let d = 1e9;
+    for (const [a, b] of segs) d = Math.min(d, distSeg(px, py, a, b));
+    const t = Math.min(1, d / ROUND);
+    return DEPTH * Math.sqrt(t * (2 - t));         // quarter-ellipse: round seam, flat middle
+  };
+
+  const geo = new THREE.PlaneGeometry(2, 2, G, G);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const r = Math.floor(i / (G + 1)), c = i % (G + 1);
+    pos.setZ(i, height(c / G * SIZE, r / G * SIZE));
+  }
+  geo.computeVertexNormals();
+
+  const cv = document.createElement('canvas'); cv.width = cv.height = SIZE;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, SIZE, SIZE);
+  g.fillStyle = '#fff'; g.beginPath();
+  pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+  g.closePath(); g.fill();
+  const mask = new THREE.CanvasTexture(cv);
+  mask.minFilter = THREE.LinearFilter; mask.generateMipmaps = false;
+  return { geo, mask, height };
+}
+
+/* ---------- renderer / scene ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.setClearColor(0xe9e9ec);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 50);
+const HOME = new THREE.Vector3(1.0, 0.35, 4.3);
+camera.position.copy(HOME);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb8b8b8, 0.8));
+const key = new THREE.DirectionalLight(0xffffff, 1.1); scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 0.45); scene.add(fill);
+const rig = () => {
+  key.position.copy(camera.position).add(new THREE.Vector3(1.5, 2, 1));
+  fill.position.copy(camera.position).add(new THREE.Vector3(-2, -1, 1));
+};
+
+/* ---------- fabric bump (fine weave) ---------- */
+function weave() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+    const v = 128 + ((x + y) % 2 ? 24 : -24) + (Math.random() - .5) * 40;
+    g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, y, 1, 1);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(70, 70);
+  return t;
+}
+const bump = weave();
+
+const tint = new THREE.Color(0xffffff);
+const mats = [];
+const mk = (opts) => { const m = new THREE.MeshStandardMaterial({
+  roughness: 0.95, metalness: 0, bumpMap: bump, bumpScale: 0.1, ...opts }); mats.push(m); return m; };
+
+/* ---------- build the shirt ---------- */
+const shirt = new THREE.Group();
+scene.add(shirt);
+const front = buildPanel(78);     // low scoop neckline
+const back = buildPanel(-14);     // high back neck
+
+{
+  const frontOut = mk({ alphaMap: front.mask, alphaTest: 0.5 });
+  const frontIn = mk({ alphaMap: front.mask, alphaTest: 0.5, side: THREE.BackSide });
+  const backOut = mk({ alphaMap: back.mask, alphaTest: 0.5 });
+  const backIn = mk({ alphaMap: back.mask, alphaTest: 0.5, side: THREE.BackSide });
+  frontIn.userData.shade = backIn.userData.shade = 0.82;   // inside of the cloth a little darker
+
+  const f1 = new THREE.Mesh(front.geo, frontOut), f2 = new THREE.Mesh(front.geo, frontIn);
+  const b1 = new THREE.Mesh(back.geo, backOut), b2 = new THREE.Mesh(back.geo, backIn);
+  b1.scale.z = b2.scale.z = -1;               // mirror to the rear
+  shirt.add(f1, f2, b1, b2);
+}
+
+/* collar: a ribbed tube that follows the neck hole in 3D */
+const collarMat = mk({});
+{
+  const pts = [];
+  for (let k = 0; k < 72; k++) {
+    const t = (k / 72) * Math.PI * 2, s = Math.sin(t);
+    const [x, y] = toWorld(CX + NECK_A * Math.cos(t), 100 + (s > 0 ? 78 : 14) * s);
+    pts.push(new THREE.Vector3(x, y, 0.02 * s));
+  }
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 160, 0.034, 12, true), collarMat);
+  tube.scale.z = 0.8;
+  shirt.add(tube);
+}
+
+/* hem rolls: thin tubes around the open hem and the two cuffs */
+function loopTube(poly, radius) {          // poly: image-px path from seam to seam; front on +z, back on -z
+  const v = [];
+  poly.forEach(([px, py]) => { const [x, y] = toWorld(px, py); v.push(new THREE.Vector3(x, y, front.height(px, py))); });
+  for (let i = poly.length - 2; i >= 1; i--) { const [px, py] = poly[i]; const [x, y] = toWorld(px, py);
+    v.push(new THREE.Vector3(x, y, -back.height(px, py))); }
+  const curve = new THREE.CatmullRomCurve3(v, true);
+  const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 400, radius, 8, true), collarMat);
+  shirt.add(m);
+}
+const densify = (pts, n = 14) => {
+  const out = [];
+  for (let i = 0; i < pts.length - 1; i++) for (let s = 0; s < n; s++) {
+    const t = s / n; out.push([pts[i][0] + (pts[i+1][0] - pts[i][0]) * t, pts[i][1] + (pts[i+1][1] - pts[i][1]) * t]);
+  }
+  out.push(pts[pts.length - 1]); return out;
+};
+{
+  const hemL = [L[14], L[15], L[16], L[17]];
+  const hem = densify([...hemL, ...hemL.slice(0, -1).reverse().map(M)]);
+  loopTube(hem, 0.012);
+  const cuffL = densify(L.slice(6, 11));
+  loopTube(cuffL, 0.011);
+  loopTube(cuffL.map(M), 0.011);
+}
+
+/* ---------- colours ---------- */
+const COLORS = ['#ffffff', '#1b1b1f', '#1f3a68', '#b3261e', '#2e6b4f', '#d8c6a3'];
+function applyTint() {
+  mats.forEach(m => { m.color.set(tint); if (m.userData.shade) m.color.multiplyScalar(m.userData.shade); });
+}
+const sw = document.getElementById('swatches');
+COLORS.forEach((c, i) => {
+  const b = document.createElement('button'); b.className = 'sw' + (i ? '' : ' on'); b.style.background = c; b.title = c;
+  b.onclick = () => { tint.set(c); applyTint(); sw.querySelectorAll('.sw').forEach(x => x.classList.remove('on')); b.classList.add('on'); };
+  sw.appendChild(b);
+});
+
+applyTint();
+
+/* ---------- controls ---------- */
+const controls = new TrackballControls(camera, renderer.domElement);
+controls.rotateSpeed = 3.2; controls.zoomSpeed = 1.2; controls.panSpeed = 0.6;
+controls.dynamicDampingFactor = 0.12; controls.minDistance = 0.6; controls.maxDistance = 9;
+
+let spin = false;
+const spinBtn = document.getElementById('spin');
+spinBtn.onclick = () => { spin = !spin; spinBtn.style.background = spin ? '#111' : ''; spinBtn.style.color = spin ? '#fff' : ''; };
+document.getElementById('reset').onclick = () => {
+  controls.reset(); camera.position.copy(HOME); camera.up.set(0, 1, 0); camera.lookAt(0, 0, 0);
+};
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); controls.handleResize();
+});
+window.__cam = camera;
+const axis = new THREE.Vector3(0, 1, 0);
+renderer.setAnimationLoop(() => {
+  if (spin) camera.position.applyAxisAngle(axis, 0.008);
+  controls.update(); rig();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
