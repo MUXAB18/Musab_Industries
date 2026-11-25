@@ -8,7 +8,7 @@ import { lines, site, steps } from "@/config/site";
 
 const GARMENTS = ["T-shirts", "Hoodies", "Denim", "Jackets", "Blazers", "Medical scrubs", "Work jackets", "Jerseys", "Team wear", "Activewear", "Track suits", "Shorts"];
 
-export const metadata: Metadata = { title: "About us", description: "Musab Clothing Industries makes streetwear, uniforms, sportswear and private label garments from sample to shipped cartons.", alternates: { canonical: "/about" } };
+export const metadata: Metadata = { title: "About us", description: "Musab Industries makes streetwear, uniforms, sportswear and private label garments from sample to shipped cartons.", alternates: { canonical: "/about" } };
 
 export default function About() {
   return (
@@ -44,7 +44,7 @@ export default function About() {
             <div className="about">
               <div>
                 <h2 id="about-h"><span className="mask"><span style={{ "--d": ".08s" } as React.CSSProperties}>Your production team, not just a factory</span></span></h2>
-                <p className="lede rv-i" style={{ "--d": ".3s" } as React.CSSProperties}>Musab Clothing Industries makes streetwear, uniforms, sportswear and private label garments for brands, teams and businesses. Bring a sketch, a reference garment or a full tech pack, and we take it from sample to shipped cartons.</p>
+                <p className="lede rv-i" style={{ "--d": ".3s" } as React.CSSProperties}>Musab Industries makes streetwear, uniforms, sportswear and private label garments for brands, teams and businesses. Bring a sketch, a reference garment or a full tech pack, and we take it from sample to shipped cartons.</p>
                 <a href="/blog" className="about-link rv-i" style={{ "--d": ".45s" } as React.CSSProperties}>Read our guides
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
                 </a>

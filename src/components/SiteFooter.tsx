@@ -7,7 +7,7 @@ export default function SiteFooter() {
       <div className="wrap">
         <div className="footer-grid">
           <div className="f-brand">{/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo-full-navy.png" alt="Musab Industries" width={180} height={126} />
+            <img src="/logo-musab-dark.png" alt="Musab Industries" width={156} height={90} />
             <p>Custom clothing manufacturing for brands, teams and businesses.</p>
           </div>
           <div>

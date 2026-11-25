@@ -1,6 +1,6 @@
 // Single place to edit company facts. Values marked ASSUMED are placeholders to confirm.
 export const site = {
-  name: "Musab Clothing Industries",
+  name: "Musab Industries",
   short: "Musab",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   email: "orders@musabclothing.example", // ASSUMED

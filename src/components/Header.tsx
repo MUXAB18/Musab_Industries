@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { site } from "@/config/site";
-import Mark from "./Mark";
 
 const pillLinks = [["#top", "Home"], ["#lines", "Products"], ["#fabrics", "Fabrics"], ["#process", "Process"]];
 const items: [string, string, string][] = [
@@ -42,8 +41,8 @@ export default function Header() {
     <header className={`header dark ${scrolled ? "scrolled" : ""}`}>
       <div className="wrap header-in">
         <a href="/#top" className="brand" aria-label="Musab Industries, home">
-          <Mark height={34} />
-          <span className="brand-text">Musab<small>Industries</small></span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="brand-logo" src="/logo-musab-light.png" alt="Musab Industries" width={95} height={55} />
         </a>
 
         <div className="pill-wrap">

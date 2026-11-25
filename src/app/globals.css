@@ -248,7 +248,8 @@ form.quote { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; backgroun
 /* Footer */
 .footer { padding: 72px 0 32px; background: linear-gradient(180deg, #f3f0e8 0%, #faf8f3 100%); color: #0a1b36; border-top: 1px solid rgba(10,27,54,.08); }
 .footer-grid { display: grid; grid-template-columns: 1.3fr .8fr .9fr 1.3fr; gap: 48px; }
-.f-brand img { width: 180px; height: auto; display: block; }
+.brand-logo { height: 56px; width: auto; display: block; }
+.f-brand img { width: 156px; height: auto; display: block; }
 .f-brand p { margin-top: 20px; max-width: 30ch; color: #4a5568; font-size: 1rem; line-height: 1.55; }
 .footer h4 { font-family: var(--font-body); font-size: 1rem; letter-spacing: 0; text-transform: none; color: #0a1b36; margin-bottom: 22px; font-weight: 600; }
 .footer ul { list-style: none; display: grid; gap: 16px; }
@@ -299,7 +300,7 @@ form.quote { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; backgroun
   .nav-cta { order: 2; min-height: 44px; padding: 0 16px; font-size: .85rem; }
   .nav-cta svg { display: none; }
   .pill-nav { order: 3; }
-  .brand-text small { display: none; }
+  .brand-logo { height: 46px; }
   .hero2 { height: auto; min-height: 0; max-height: none; display: flex; flex-direction: column; padding: 100px 0 32px; }
   .hero2-text { position: static; order: 1; }
   .hero2-shirt { position: relative; order: 2; left: auto; top: auto; transform: none; height: 52svh; min-height: 320px; max-height: 520px; margin: 18px auto 0; }
@@ -316,7 +317,6 @@ form.quote { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; backgroun
 }
 @media (max-width: 640px) { .mp-grid { grid-template-columns: 1fr; } .mp-item { min-height: 60px; } .mp-foot { flex-direction: column; align-items: stretch; padding: 12px 4px 4px; } .mp-mail { text-align: center; } .mp-cta { justify-content: center; } }
 @media (max-width: 560px) { .pill-nav { padding: 4px; } .pill-round { display: none; } .nav-cta { white-space: nowrap; } }
-@media (max-width: 440px) { .brand-text { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
   .menu-panel, .menu-panel.open { clip-path: none !important; transition: opacity .15s linear, visibility 0s linear .15s !important; }
