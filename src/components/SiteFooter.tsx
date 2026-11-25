@@ -13,8 +13,9 @@ export default function SiteFooter() {
           <div>
             <h4>Company</h4>
             <ul>
+              <li><Link className="f-link" href="/products">All products</Link></li>
               <li><Link className="f-link" href="/#lines">Product lines</Link></li>
-              <li><Link className="f-link" href="/#fabrics">Fabrics</Link></li>
+              <li><Link className="f-link" href="/fabrics">Fabrics</Link></li>
               <li><Link className="f-link" href="/#process">Production process</Link></li>
               <li><Link className="f-link" href="/#terms">Order terms</Link></li>
               <li><Link className="f-link" href="/about">About us</Link></li>

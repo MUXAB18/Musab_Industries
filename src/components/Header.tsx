@@ -3,11 +3,12 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { site } from "@/config/site";
 
-const pillLinks = [["#top", "Home"], ["#lines", "Products"], ["#fabrics", "Fabrics"], ["#process", "Process"]];
+const pillLinks = [["#top", "Home"], ["/products", "Products"], ["/fabrics", "Fabrics"], ["#process", "Process"]];
 const items: [string, string, string][] = [
   ["/#top", "Home", "Back to the start"],
-  ["/#lines", "Products", "Four product lines to choose from"],
-  ["/#fabrics", "Fabrics", "Swatches and finishes to compare"],
+  ["/products", "Products", "Every garment we make, with colours and options"],
+  ["/#lines", "Product lines", "Four product lines to choose from"],
+  ["/fabrics", "Fabrics", "Compare weight, feel and decoration options"],
   ["/#process", "Process", "From tech pack to shipped cartons"],
   ["/about", "About", "Who we are and how we work"],
   ["/blog", "Blog", "Guides on tech packs, fabrics and finishes"],
@@ -26,16 +27,16 @@ export default function Header() {
       setScrolled(window.scrollY > 24);
       let cur = "#top";
       for (const [h] of pillLinks) {
-        const el = h === "#top" ? null : document.querySelector<HTMLElement>(h);
+        const el = h === "#top" || h[0] !== "#" ? null : document.querySelector<HTMLElement>(h);
         if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.4) cur = h;
       }
-      setActive(home ? cur : "");
+      setActive(home ? cur : path === "/products" || path === "/fabrics" ? path : "");
     };
     f(); window.addEventListener("scroll", f, { passive: true });
     const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener("keydown", k);
     return () => { window.removeEventListener("scroll", f); window.removeEventListener("keydown", k); };
-  }, [home]);
+  }, [home, path]);
   useEffect(() => setOpen(false), [path]);
   return (
     <header className={`header dark ${scrolled ? "scrolled" : ""}`}>
@@ -54,7 +55,7 @@ export default function Header() {
           </button>
           <div className="pill-links">
             {pillLinks.map(([h, t], i) => (
-              <a key={h} href={`/${h}`} className={active === h ? "is-active" : ""} aria-current={active === h ? "location" : undefined} style={{ "--i": i } as React.CSSProperties}>{t}</a>
+              <a key={h} href={h[0] === "#" ? `/${h}` : h} className={active === h ? "is-active" : ""} aria-current={active === h ? "location" : undefined} style={{ "--i": i } as React.CSSProperties}>{t}</a>
             ))}
           </div>
           <a className="pill-round" href={`mailto:${site.email}`} aria-label="Email Musab Industries">
