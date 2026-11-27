@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Chrome from "@/components/sites/Chrome";
 import "@/app/leather.css";
+import "@/app/surgical.css";
 import { siteUrl } from "@/config/businesses";
 import { loadSite, jsonLd, type SiteParams } from "@/lib/site-page";
 import { GROUP_NAME } from "@/config/businesses";

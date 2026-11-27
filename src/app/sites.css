@@ -1,41 +1,23 @@
 /* Themes for the leather and surgical sites, and the pages shared by all three. */
-.theme-surgical { --bg: #f6f7f8; --surface: #e9ebee; --surface-2: #fff; --ink: #111111; --muted: #54585f; --line: rgba(17,17,17,.13); --accent: #c99a5b; --accent-text: #7a5527; --accent-ink: #111111; }
-.theme-surgical .dark { --bg: #111111; --surface: #1c1d1f; --surface-2: #252628; --ink: #f5f5f4; --muted: #b3b6bb; --line: rgba(245,245,244,.15); --accent-text: #dab279; }
+.theme-surgical { --bg: #eaf4fb; --surface: #dbebf6; --surface-2: #fff; --ink: #062c43; --muted: #3f5f73; --line: rgba(11,74,111,.16); --accent: #ff6b5a; --accent-text: #0b4a6f; --accent-ink: #062c43; }
+.theme-surgical .dark { --bg: #0b4a6f; --surface: #0f5880; --surface-2: #126390; --ink: #eaf4fb; --muted: #c3ddee; --line: rgba(234,244,251,.2); --accent-text: #ffc3bb; }
 .s-root { background: var(--bg); color: var(--ink); }
-.s-root .btn-primary:hover { background: #dbb178; }
 .s-root .dark .qsteps i { background: var(--surface); }
-.s-root .dark .qsteps .now i { background: var(--accent); box-shadow: 0 0 0 6px rgba(201,154,91,.22); }
+.s-root .dark .qsteps .now i { background: var(--accent); box-shadow: 0 0 0 6px rgba(255,107,90,.28); }
 .s-root .dark .qsteps .done i { background: #fff; }
 .s-root .qhole { background: var(--bg); }
-.s-root .qopt.on, .s-root .qchips button:hover { background: rgba(201,154,91,.14); }
+.s-root .qopt.on, .s-root .qchips button:hover { background: rgba(255,107,90,.16); }
 .s-root .qfoot li.on { background: var(--accent); }
 .s-root .qchips button.on { background: var(--accent); color: var(--accent-ink); }
-.s-root .quote-sec { background-image: radial-gradient(60% 50% at 85% 10%, rgba(201,154,91,.18), transparent 70%); }
+.s-root .quote-sec { background-image: radial-gradient(60% 50% at 85% 10%, rgba(255,107,90,.2), transparent 70%); }
 .s-root .qsteps .now i { color: var(--accent-ink); }
 .qfields select { width: 100%; min-height: 45px; background: #14284a; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; color: var(--ink); font: inherit; }
 .s-root .qfields select { background: var(--surface); }
 .qfields select[aria-invalid="true"] { border-color: #e5604d; }
 .qprice { grid-template-columns: 1fr !important; margin-top: 14px; }
 
-.s-head { position: sticky; top: 0; z-index: 40; border-bottom: 1px solid var(--line); }
-.s-head-in { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 76px; }
-.s-brand { display: flex; align-items: center; gap: 12px; }
-.s-nav { display: flex; gap: 28px; font-size: .96rem; }
-.s-nav a { color: var(--muted); padding-block: 8px; }
-.s-nav a:hover { color: var(--ink); }
-.s-menu { display: none; }
-
-.s-home { padding: clamp(48px, 8vw, 104px) 0; }
-.s-home-in { display: grid; grid-template-columns: 1.15fr .85fr; gap: clamp(32px, 6vw, 88px); align-items: center; }
-.s-home .eyebrow { max-width: 52ch; line-height: 1.7; }
-.s-home h1 { font-size: clamp(2.6rem, 6vw, 5rem); font-weight: 700; text-transform: uppercase; line-height: .98; }
-.s-home-art { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.s-home-art li:first-child { grid-column: 1 / -1; }
-.s-home-art li:first-child .s-art { aspect-ratio: 16 / 9; }
 .s-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
-.s-facts { display: flex; flex-wrap: wrap; gap: 16px 44px; margin-top: 44px; padding-top: 24px; border-top: 1px solid var(--line); }
-.s-facts dt, .s-spec dt { font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-.s-facts dd { font-size: 1.35rem; font-weight: 600; }
+.s-spec dt { font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 
 .s-hero { padding: 64px 0 56px; }
 .theme-clothing .s-hero { padding: 160px 0 64px; }
@@ -101,19 +83,10 @@
 .consent .yes { background: #c99a5b; border-color: #c99a5b; color: #111; font-weight: 600; }
 
 @media (max-width: 900px) {
-  .s-home-in, .s-product-in { grid-template-columns: 1fr; }
+  .s-product-in { grid-template-columns: 1fr; }
   .s-foot-grid { grid-template-columns: 1fr 1fr; }
-  .s-nav, .s-cta { display: none; }
-  .s-menu { display: block; }
-  .s-menu summary { list-style: none; display: grid; gap: 5px; padding: 12px; cursor: pointer; }
-  .s-menu summary::-webkit-details-marker { display: none; }
-  .s-menu summary span { width: 22px; height: 2px; background: var(--ink); }
-  .s-menu nav { position: absolute; left: 0; right: 0; top: 100%; display: grid; padding: 8px 20px 20px; background: var(--bg); border-bottom: 1px solid var(--line); }
-  .s-menu a { padding: 13px 0; border-bottom: 1px solid var(--line); }
 }
 @media (max-width: 560px) { .s-foot-grid { grid-template-columns: 1fr; } .s-spec div { grid-template-columns: 1fr; gap: 2px; } }
-.s-home-art li:not(:first-child) .s-art small { display: none; }
 .pd-full { align-self: center; padding: 8px 0; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--accent); }
 /* The fixed clothing header is light text, so pages without a dark hero get a navy band behind it. */
 .theme-clothing .s-product::before { content: ""; position: absolute; inset: 0 0 auto; height: 96px; background: #0a1b36; }
-.s-brand > a:last-child { padding-left: 12px; border-left: 2px solid var(--accent); font-size: .78rem; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; line-height: 1.3; }

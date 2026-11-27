@@ -142,3 +142,30 @@ html:has(.theme-leather) { background: #0a0a0b; }
   .lx-touch { grid-row: 6; justify-self: center; padding-left: 0; border-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .lx-explore, .lx-cta { transition: none; } }
+
+/* Arrival: the scene builds itself once, back to front. */
+@media (prefers-reduced-motion: no-preference) {
+  .lx-rock { animation: lxRock 1s cubic-bezier(.16,1,.3,1) both; }
+  .lx-word { animation: lxWord 1.1s cubic-bezier(.16,1,.3,1) .15s both; }
+  .lx-stage { animation: lxProduct 1.2s cubic-bezier(.16,1,.3,1) .3s both; }
+  .lx-stone { animation: lxStone 1.2s cubic-bezier(.16,1,.3,1) .5s both; }
+  .lx-stone.s2, .lx-stone.s4 { animation-delay: .62s; }
+  .lx-stone.s5 { animation-delay: .72s; }
+  .lx-tabs { animation: lxDown .7s cubic-bezier(.16,1,.3,1) .3s both; }
+  .lx-intro h1 > span, .lx-text, .lx-explore { animation: lxLeft .8s cubic-bezier(.16,1,.3,1) .35s both; }
+  .lx-intro h1 > span:nth-child(2) { animation-delay: .43s; }
+  .lx-intro h1 > span:nth-child(3) { animation-delay: .51s; }
+  .lx-text { animation-delay: .6s; }
+  .lx-explore { animation-delay: .68s; }
+  .lx-pick { animation: lxRight .8s cubic-bezier(.16,1,.3,1) .55s both; }
+  .lx-cta { animation: lxRight .8s cubic-bezier(.16,1,.3,1) .7s both; }
+  .lx-touch { animation: lxUp .8s cubic-bezier(.16,1,.3,1) .75s both; }
+}
+@keyframes lxRock { from { transform: translateY(100%); } }
+@keyframes lxWord { from { opacity: 0; transform: translateY(24%); } }
+@keyframes lxProduct { from { opacity: 0; transform: translateY(90px) scale(.88); } }
+@keyframes lxStone { from { opacity: 0; transform: translateY(90px) scale(.4) rotate(-35deg); } }
+@keyframes lxDown { from { opacity: 0; transform: translateY(-14px); } }
+@keyframes lxLeft { from { opacity: 0; transform: translateX(-36px); } }
+@keyframes lxRight { from { opacity: 0; transform: translateX(36px); } }
+@keyframes lxUp { from { opacity: 0; transform: translateY(24px); } }

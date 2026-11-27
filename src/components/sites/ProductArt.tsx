@@ -16,7 +16,7 @@ const photo = (slug: Slug, p: CatalogProduct) => {
 export default function ProductArt({ slug, product }: { slug: Slug; product: CatalogProduct }) {
   const src = photo(slug, product);
   // eslint-disable-next-line @next/next/no-img-element
-  if (src) return <div className="s-art"><img src={src} alt={`${product.name} made by Musab Industries`} loading="lazy" /></div>;
+  if (src) return <div className="s-art"><img src={src} alt={product.name} loading="lazy" /></div>;
   return (
     <div className="s-art s-art-draw">
       <svg viewBox="0 0 160 160" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label={`Line drawing of ${product.name.toLowerCase()}`}>{GLYPHS[product.category]}</svg>

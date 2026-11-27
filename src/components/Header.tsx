@@ -1,13 +1,13 @@
 "use client";
-import { to, hubHref } from "@/config/businesses";
+import { to, hubHref, type Slug } from "@/config/businesses";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useContactEmail } from "@/components/Contact";
 
 type Menu = { logo: string; mark: string; pill: string[][]; items: [string, string, string][]; quote: string };
 
-// One menu bar, two businesses: each has its own links and colours (see leather.css).
-function menu(slug: "clothing" | "leather"): Menu {
+// One menu bar for all three businesses: each has its own links and colours (see leather.css and surgical.css).
+function menu(slug: Slug): Menu {
   const c = (path: string) => to(slug, path);
   const all: [string, string, string] = [hubHref(slug), "All Musab businesses", "Clothing, leather goods and surgical instruments"];
   if (slug === "leather") return {
@@ -20,6 +20,22 @@ function menu(slug: "clothing" | "leather"): Menu {
       [c("/products/category/wallets"), "Wallets", "Bifold wallets, card holders and long wallets"],
       [c("/products/category/belts"), "Belts", "Dress, casual and reversible belts"],
       [c("/process"), "Process", "From your brief to shipped cartons"],
+      [c("/about"), "About", "Who we are and how we work"],
+      [c("/blog"), "Blog", "Buyer guides"],
+      [c("/contact"), "Contact", "Email us or send a quote request"],
+      all,
+    ],
+  };
+  if (slug === "surgical") return {
+    logo: "/logo-musab-ocean.png", mark: "Musab Surgical", quote: c("/quote"),
+    pill: [["#top", "Home"], [c("/products"), "Products"], [c("/process"), "Process"], [c("/about"), "About"], [c("/contact"), "Contact"]],
+    items: [
+      [c("/#top"), "Home", "Back to the start"],
+      [c("/products"), "Products", "Scissors, forceps, holders and retractors"],
+      [c("/products/category/scissors"), "Scissors", "Operating, dissecting and bandage scissors"],
+      [c("/products/category/forceps"), "Forceps and tweezers", "Dressing, tissue, haemostatic forceps and tweezers"],
+      [c("/products/category/holders"), "Holders and retractors", "Needle holders, scalpel handles and retractors"],
+      [c("/process"), "Process", "From your specification to shipped lots"],
       [c("/about"), "About", "Who we are and how we work"],
       [c("/blog"), "Blog", "Buyer guides"],
       [c("/contact"), "Contact", "Email us or send a quote request"],
@@ -44,7 +60,7 @@ function menu(slug: "clothing" | "leather"): Menu {
   };
 }
 
-export default function Header({ slug = "clothing", contact }: { slug?: "clothing" | "leather"; contact?: string }) {
+export default function Header({ slug = "clothing", contact }: { slug?: Slug; contact?: string }) {
   const fallback = useContactEmail();
   const email = contact ?? fallback;
   const { logo, mark, pill, items, quote } = menu(slug);
@@ -71,7 +87,7 @@ export default function Header({ slug = "clothing", contact }: { slug?: "clothin
   }, [home, path, slug]);
   useEffect(() => setOpen(false), [path]);
   return (
-    <header className={`header ${slug === "clothing" ? "dark" : "lx-bar"} ${scrolled ? "scrolled" : ""}`}>
+    <header className={`header ${slug === "clothing" ? "dark" : slug === "leather" ? "lx-bar" : "sx-bar"} ${scrolled ? "scrolled" : ""}`}>
       <div className="wrap header-in">
         <a href={hubHref(slug)} className="brand" aria-label="Musab Industries, all businesses">
           {/* eslint-disable-next-line @next/next/no-img-element */}

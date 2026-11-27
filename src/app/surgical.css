@@ -1,0 +1,119 @@
+/* Surgical section: sky (most of the page), ocean (about a third), coral (the small accent). */
+html:has(.theme-surgical) { background: #eaf4fb; }
+.theme-surgical ::selection { background: #ff6b5a; color: #062c43; }
+.theme-surgical .btn-primary:hover { background: #ff8678; }
+.theme-surgical .page-hero { background: radial-gradient(820px 380px at 80% 110%, rgba(255,107,90,.28) 0%, transparent 70%), #0b4a6f; color: #eaf4fb; }
+.theme-surgical .s-foot.dark { background: #062c43; }
+
+/* menu bar: the same centred floating pill as the other two sites, in white so it reads over sky and ocean */
+.theme-surgical main { padding-top: 92px; }
+.theme-surgical main:has(.sx-hero) { padding-top: 0; }
+.theme-surgical .header.scrolled { background: transparent; border-color: transparent; pointer-events: none; }
+.theme-surgical .pill-nav { background: rgba(255,255,255,.94); border-color: rgba(11,74,111,.14); box-shadow: 0 10px 28px rgba(6,44,67,.16); }
+.theme-surgical .header.scrolled .pill-nav { background: rgba(255,255,255,.97); box-shadow: 0 12px 32px rgba(6,44,67,.24); }
+.theme-surgical .pill-links a, .theme-surgical .pill-links a.is-active { color: #0b4a6f; font-weight: 600; }
+.theme-surgical .pill-links a::after { height: 2px; background: #ff6b5a; }
+.theme-surgical .dots { background: #0b4a6f; color: #eaf4fb; }
+.theme-surgical .pill-round { background: #ff6b5a; color: #062c43; }
+.theme-surgical .nav-cta { background: #fff; border-color: rgba(11,74,111,.2); color: #0b4a6f; box-shadow: 0 8px 20px rgba(6,44,67,.14); }
+.theme-surgical .nav-cta:hover { border-color: #ff6b5a; }
+.theme-surgical .menu-panel { background: rgba(255,255,255,.98); border-color: rgba(11,74,111,.14); box-shadow: 0 28px 60px rgba(6,44,67,.25); }
+.theme-surgical .mp-item { color: #062c43; }
+.theme-surgical .mp-item small, .theme-surgical .mp-mail { color: #3f5f73; }
+.theme-surgical .mp-item:hover, .theme-surgical .mp-item:focus-visible { background: #eaf4fb; }
+.theme-surgical .mp-item svg { color: #ff6b5a; }
+.theme-surgical .mp-foot { border-color: rgba(11,74,111,.14); }
+.theme-surgical .mp-mail:hover { color: #0b4a6f; }
+.theme-surgical .mp-cta { background: #ff6b5a; color: #062c43; }
+.theme-surgical .mp-cta:hover { background: #ff8678; }
+@media (max-width: 960px) { .theme-surgical main { padding-top: 76px; } }
+
+/* quote builder sheet */
+.theme-surgical .qsheet { background: #fff; color: #062c43; }
+.theme-surgical .qv.has, .theme-surgical .qfoot b { color: #062c43; }
+.theme-surgical .qfields select { background: #0f5880; }
+.theme-surgical .qhole { background: #0b4a6f; }
+.theme-surgical .qsheet-h em { color: #0b4a6f; }
+
+/* opening screen: sky and ocean cut on a slant, one large instrument across the cut */
+.sx-hero { --edge: max(var(--gutter), (100vw - var(--wrap)) / 2 + var(--gutter)); --display: var(--font-condensed), "Josefin Sans", sans-serif; --cut: polygon(57% 0, 100% 0, 100% 100%, 79% 100%); position: relative; isolation: isolate; overflow: hidden; height: 100svh; min-height: 640px; max-height: 1100px; color: #062c43;
+  background: radial-gradient(60% 70% at 28% 42%, #fff 0%, transparent 70%), #eaf4fb; }
+/* the shadow lives on the wrapper so the slanted edge can cast it */
+.sx-split { position: absolute; z-index: -1; inset: 0; filter: drop-shadow(-26px 0 34px rgba(6,44,67,.28)); }
+.sx-split::before { content: ""; position: absolute; inset: 0; clip-path: var(--cut); background: radial-gradient(40% 50% at 78% 40%, #14658f 0%, transparent 100%), linear-gradient(160deg, #0b4a6f, #083a58); }
+.sx-show { position: relative; height: 100%; }
+.sx-ghost { position: absolute; z-index: 0; left: -2%; width: 104%; top: 27%; height: 46%; font-family: var(--display); fill: rgba(11,74,111,.075); pointer-events: none; user-select: none; }
+.sx-ghost.over { fill: rgba(234,244,251,.09); clip-path: polygon(57.9% -60%, 120% -60%, 120% 160%, 78.2% 160%); }
+
+.sx-intro { position: absolute; z-index: 3; left: var(--edge); top: 50%; translate: 0 -50%; width: min(34%, 480px); }
+.sx-intro h1 { max-width: none; font-family: var(--display); font-weight: 700; font-size: clamp(3rem, min(6.2vw, 11svh), 6rem); line-height: .94; letter-spacing: -.005em; color: #062c43; }
+.sx-intro h1 > span:not(.sr-only) { display: block; }
+.sx-intro h1 > span:nth-child(2) { color: #0b4a6f; }
+.sx-text { max-width: 36ch; margin-top: 20px; font-size: 1.05rem; line-height: 1.6; color: #2f5266; }
+.sx-quote { display: inline-flex; align-items: center; gap: 14px; min-height: 54px; margin-top: 26px; padding: 0 30px; border-radius: 999px; background: #ff6b5a; color: #062c43; font-weight: 700; box-shadow: 0 14px 26px rgba(255,107,90,.34); transition: gap .35s cubic-bezier(.16,1,.3,1), background .2s ease; }
+.sx-quote:hover { gap: 22px; background: #ff8678; }
+.sx-facts { display: flex; gap: 40px; margin-top: 34px; }
+.sx-facts dt { font-family: var(--display); font-size: clamp(2rem, 2.8vw, 2.7rem); line-height: 1; color: #0b4a6f; }
+.sx-facts dd { max-width: 14ch; margin-top: 6px; font-size: .88rem; line-height: 1.4; color: #3f5f73; }
+
+.sx-stage { position: absolute; z-index: 2; left: 33%; top: 10%; width: 48%; height: 82%; pointer-events: none; }
+.sx-product { position: absolute; top: 0; left: -3%; width: 112%; height: 100%; max-width: none; object-fit: contain; opacity: 0; transform: translate(60px, 24px) rotate(9deg) scale(.94); filter: drop-shadow(-18px 34px 24px rgba(6,44,67,.38)); transition: opacity .35s ease, transform .9s cubic-bezier(.16,1,.3,1); }
+.sx-product.on { opacity: 1; transform: none; }
+
+.sx-pick { position: absolute; z-index: 4; right: var(--edge); top: 50%; translate: 0 -50%; display: grid; gap: 14px; justify-items: center; }
+.sx-pick button { display: grid; justify-items: center; gap: 8px; border: 0; background: none; color: #cfe4f2; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; }
+.sx-pick span { width: 74px; height: 74px; display: grid; place-items: center; border-radius: 50%; background: #eaf4fb; border: 3px solid rgba(234,244,251,.45); transition: border-color .2s ease, background .2s ease; }
+.sx-pick img { width: 62px; height: 62px; object-fit: contain; }
+.sx-pick button:hover span { border-color: #eaf4fb; }
+.sx-pick button[aria-checked="true"] { color: #fff; }
+.sx-pick button[aria-checked="true"] span { border-color: #ff6b5a; box-shadow: 0 0 0 4px rgba(255,107,90,.3); }
+
+.sx-touch { position: absolute; z-index: 4; left: var(--edge); bottom: 34px; display: flex; gap: 10px; }
+.sx-touch a { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: #0b4a6f; border: 1px solid rgba(11,74,111,.24); transition: background .2s ease, color .2s ease; }
+.sx-touch a:hover { background: #0b4a6f; color: #fff; }
+.sx-all { position: absolute; z-index: 4; right: var(--edge); bottom: 30px; display: flex; align-items: center; gap: 14px; color: #fff; font-size: .92rem; line-height: 1.25; }
+.sx-all i { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; border: 2px solid #fff; box-shadow: 0 0 0 6px rgba(255,255,255,.12); transition: background .25s ease, border-color .25s ease, color .25s ease; }
+.sx-all b { display: block; font-family: var(--display); font-size: 1.5rem; text-transform: uppercase; letter-spacing: .02em; }
+.sx-all:hover i { background: #ff6b5a; border-color: #ff6b5a; color: #062c43; }
+.sx-hero a:focus-visible, .sx-hero button:focus-visible { outline: 3px solid #ff6b5a; outline-offset: 3px; }
+
+/* Arrival: the ocean slides in, the instrument crosses it, the words follow. */
+@media (prefers-reduced-motion: no-preference) {
+  .sx-split { animation: sxSplit 1s cubic-bezier(.16,1,.3,1) both; }
+  .sx-ghost { animation: sxFade 1.4s ease .3s both; }
+  .sx-stage { animation: sxProduct 1.3s cubic-bezier(.16,1,.3,1) .25s both; }
+  .sx-intro > h1 > span, .sx-text, .sx-quote, .sx-facts { animation: sxLeft .8s cubic-bezier(.16,1,.3,1) .35s both; }
+  .sx-intro > h1 > span:nth-child(2) { animation-delay: .43s; }
+  .sx-text { animation-delay: .52s; }
+  .sx-quote { animation-delay: .6s; }
+  .sx-facts { animation-delay: .68s; }
+  .sx-pick { animation: sxFade .8s ease .8s both; }
+  .sx-touch, .sx-all { animation: sxUp .8s cubic-bezier(.16,1,.3,1) .75s both; }
+}
+@keyframes sxSplit { from { transform: translateX(46%); } }
+@keyframes sxProduct { from { opacity: 0; transform: translate(180px, -40px) rotate(24deg) scale(.82); } }
+@keyframes sxLeft { from { opacity: 0; transform: translateX(-36px); } }
+@keyframes sxFade { from { opacity: 0; } }
+@keyframes sxUp { from { opacity: 0; transform: translateY(24px); } }
+
+@media (max-width: 1200px) and (min-width: 961px) { .sx-pick span { width: 60px; height: 60px; } .sx-pick img { width: 46px; height: 46px; } .sx-stage { left: 34%; width: 49%; } }
+@media (max-height: 720px) and (min-width: 961px) { .sx-intro { top: 52%; } .sx-text { display: none; } .sx-quote { margin-top: 18px; min-height: 48px; } .sx-facts { margin-top: 20px; } .sx-pick { gap: 8px; } .sx-pick span { width: 56px; height: 56px; } .sx-pick img { width: 42px; height: 42px; } }
+@media (max-width: 960px) {
+  .sx-hero { height: auto; min-height: 0; max-height: none; }
+  .sx-split, .sx-ghost { display: none; }
+  .sx-show { display: flex; flex-direction: column; align-items: center; padding-top: 92px; text-align: center; }
+  .sx-intro { position: static; translate: none; width: auto; padding-inline: var(--gutter); order: 1; }
+  .sx-intro h1 { font-size: clamp(3rem, 14vw, 5rem); }
+  .sx-text { margin: 14px auto 0; }
+  .sx-facts { justify-content: center; }
+  .sx-facts dd { margin-inline: auto; }
+  /* the ocean sits under the instrument, still cut on a slant */
+  .sx-stage { position: relative; left: auto; top: auto; order: 2; width: 100%; height: 48svh; min-height: 320px; max-height: 520px; margin-top: 26px; background: linear-gradient(172deg, transparent 0 38%, #0b4a6f 38.2% 100%); }
+  .sx-product { top: 4%; left: 5%; width: 90%; height: 84%; }
+  .sx-pick { position: static; translate: none; order: 3; grid-auto-flow: column; justify-content: center; width: 100%; padding: 8px 12px 22px; background: #0b4a6f; }
+  .sx-pick span { width: 64px; height: 64px; }
+  .sx-pick img { width: 50px; height: 50px; }
+  .sx-all { position: static; order: 4; width: 100%; justify-content: center; padding: 6px var(--gutter) 28px; background: #0b4a6f; }
+  .sx-touch { position: static; order: 5; padding: 22px 0 30px; }
+}
+@media (prefers-reduced-motion: reduce) { .sx-product, .sx-quote { transition: none; } }

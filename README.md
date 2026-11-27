@@ -83,6 +83,7 @@ npm test          # the build guide's acceptance checklist, on a throwaway datab
 
 - WhatsApp, minimum order, sample time, lead time and price range for each site (Admin > Settings). The seeded values are placeholders. The contact email is set in `src/config/site.ts`; leather and surgical can override it in Admin > Settings.
 - Leather opening screen pictures are in `public/hero/` (jacket, belt, wallet, rocks); replace a file to change a picture. The wallet and belt pictures had their original marks replaced with the Musab "M"; the belt was cut from a design mock-up, so a clean photo of it would look sharper. The leather site header uses `public/logo-musab-mono.png`, a white and grey version of the logo.
+- Surgical pictures are in `public/surgical/` (scissors, forceps, tweezers, holder): the supplied pictures with the Musab logo added (`scripts/brand_scissors.py`, `scripts/brand_instruments.py`; the scissors had another brand name, which was removed). Make sure you may use them, or swap in photos of your own instruments.
 - Real photos: `public/products/leather/<id>.webp`, `public/products/surgical/<id>.webp`, factory photos in `public/factory/<site>/`. Product ids are in `src/content/`.
 - Process and "about" wording for each site (`src/config/businesses.ts`).
 - A privacy policy page, reviewed for GDPR.

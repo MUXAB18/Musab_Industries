@@ -3,15 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Slug } from "@/config/businesses";
-import Scissors from "./Scissors";
+import LeatherScene from "./LeatherScene";
+import ClothingScene from "./ClothingScene";
+import SurgicalScene from "./SurgicalScene";
 
 export type Door = { slug: Slug; href: string; name: [string, string]; line: string; action: string };
 
-const PHOTOS: Partial<Record<Slug, { src: string; width: number; height: number; alt: string }>> = {
-  clothing: { src: "/shirt.webp", width: 978, height: 1120, alt: "White polo shirt with navy trim" },
-  leather: { src: "/jacket-front.webp", width: 1000, height: 1100, alt: "Black leather biker jacket" },
-};
-const OPEN_MS = 520;
+const OPEN_MS = 680;
 
 export default function Doors({ doors }: { doors: Door[] }) {
   const router = useRouter();
@@ -40,15 +38,10 @@ export default function Doors({ doors }: { doors: Door[] }) {
 
   return (
     <ul className={`doors ${picked ? "opening" : ""}`}>
-      {doors.map((d, i) => {
-        const photo = PHOTOS[d.slug];
-        return (
+      {doors.map((d, i) => (
           <li key={d.slug} className={`door door-${d.slug} ${picked === d.slug ? "picked" : ""}`} style={{ "--i": i } as React.CSSProperties}>
             <Link href={d.href} onClick={(e) => open(e, d)}>
-              <span className="door-art">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {photo ? <img src={photo.src} width={photo.width} height={photo.height} alt={photo.alt} fetchPriority="high" /> : <Scissors />}
-              </span>
+              {d.slug === "clothing" ? <ClothingScene /> : d.slug === "leather" ? <LeatherScene /> : <SurgicalScene />}
               <span className="door-text">
                 <h2><span>{d.name[0]}</span> <span>{d.name[1]}</span></h2>
                 <span className="door-line">{d.line}</span>
@@ -58,8 +51,7 @@ export default function Doors({ doors }: { doors: Door[] }) {
               </span>
             </Link>
           </li>
-        );
-      })}
+      ))}
     </ul>
   );
 }
