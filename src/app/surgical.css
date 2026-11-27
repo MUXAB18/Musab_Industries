@@ -79,16 +79,16 @@ html:has(.theme-surgical) { background: #eaf4fb; }
 
 /* Arrival: the ocean slides in, the instrument crosses it, the words follow. */
 @media (prefers-reduced-motion: no-preference) {
-  .sx-split { animation: sxSplit 1s cubic-bezier(.16,1,.3,1) both; }
-  .sx-ghost { animation: sxFade 1.4s ease .3s both; }
-  .sx-stage { animation: sxProduct 1.3s cubic-bezier(.16,1,.3,1) .25s both; }
-  .sx-intro > h1 > span, .sx-text, .sx-quote, .sx-facts { animation: sxLeft .8s cubic-bezier(.16,1,.3,1) .35s both; }
-  .sx-intro > h1 > span:nth-child(2) { animation-delay: .43s; }
-  .sx-text { animation-delay: .52s; }
-  .sx-quote { animation-delay: .6s; }
-  .sx-facts { animation-delay: .68s; }
-  .sx-pick { animation: sxFade .8s ease .8s both; }
-  .sx-touch, .sx-all { animation: sxUp .8s cubic-bezier(.16,1,.3,1) .75s both; }
+  .sx-split { animation: sxSplit .6s cubic-bezier(.16,1,.3,1) both; }
+  .sx-ghost { animation: sxFade .84s ease .09s both; }
+  .sx-stage { animation: sxProduct .78s cubic-bezier(.16,1,.3,1) .07s both; }
+  .sx-intro > h1 > span, .sx-text, .sx-quote, .sx-facts { animation: sxLeft .48s cubic-bezier(.16,1,.3,1) .1s both; }
+  .sx-intro > h1 > span:nth-child(2) { animation-delay: .13s; }
+  .sx-text { animation-delay: .16s; }
+  .sx-quote { animation-delay: .18s; }
+  .sx-facts { animation-delay: .2s; }
+  .sx-pick { animation: sxFade .48s ease .24s both; }
+  .sx-touch, .sx-all { animation: sxUp .48s cubic-bezier(.16,1,.3,1) .22s both; }
 }
 @keyframes sxSplit { from { transform: translateX(46%); } }
 @keyframes sxProduct { from { opacity: 0; transform: translate(180px, -40px) rotate(24deg) scale(.82); } }

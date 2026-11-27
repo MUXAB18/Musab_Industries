@@ -4,7 +4,10 @@ import { loadSite, type SiteParams } from "@/lib/site-page";
 import { ProductGrid, QuoteBlock, Steps } from "@/components/sites/Blocks";
 import LeatherHero from "@/components/sites/LeatherHero";
 import SurgicalHero from "@/components/sites/SurgicalHero";
-import { to, siteUrl } from "@/config/businesses";
+import { to, siteUrl, SLUGS } from "@/config/businesses";
+
+// Built ahead of time (and refreshed like the rest of the site), so the front page doors open without waiting.
+export const generateStaticParams = () => SLUGS.filter((s) => s !== "clothing").map((site) => ({ site }));
 
 export async function generateMetadata({ params }: SiteParams): Promise<Metadata> {
   const { slug } = await loadSite(params);
