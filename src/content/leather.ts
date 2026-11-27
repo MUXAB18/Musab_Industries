@@ -1,0 +1,11 @@
+import type { CatalogProduct } from "@/config/businesses";
+// Descriptions list what a buyer can specify. Add photos at public/products/leather/<id>.webp
+export const leatherProducts: CatalogProduct[] = [
+  { id: "bifold-wallet", name: "Bifold wallet", category: "wallets", tagline: "The everyday wallet, in your leather and layout.", material: "Leather to your specification", options: "Card slots, coin pocket, note compartment and lining to order.", finishes: ["Blind embossing", "Foil stamping", "Custom lining", "Gift box"] },
+  { id: "card-holder", name: "Card holder", category: "wallets", tagline: "Slim, front-pocket card storage.", material: "Leather to your specification", options: "Number of slots, centre pocket and edge finish to order.", finishes: ["Blind embossing", "Foil stamping", "Painted edges"] },
+  { id: "long-wallet", name: "Long wallet", category: "wallets", tagline: "Full-length wallet with room for notes and phone cards.", material: "Leather to your specification", options: "Zip or fold closure, card and note layout to order.", finishes: ["Blind embossing", "Custom hardware", "Gift box"] },
+  { id: "dress-belt", name: "Dress belt", category: "belts", tagline: "A clean, narrow belt for formal ranges.", material: "Leather to your specification", options: "Width, length run, buckle and stitching to order.", finishes: ["Custom buckle", "Painted edges", "Logo stamping"] },
+  { id: "casual-belt", name: "Casual belt", category: "belts", tagline: "A heavier belt made for denim.", material: "Leather to your specification", options: "Thickness, finish, buckle and size run to order.", finishes: ["Custom buckle", "Burnished edges", "Logo stamping"] },
+  { id: "biker-jacket", name: "Biker jacket", category: "jackets", tagline: "Asymmetric zip and quilted details.", material: "Leather to your hide specification, lining to order", options: "Fit, quilting, pockets, zips and hardware to order.", finishes: ["Custom hardware", "Woven labels", "Branded lining"] },
+  { id: "bomber-jacket", name: "Bomber jacket", category: "jackets", tagline: "Ribbed cuffs and hem on a relaxed body.", material: "Leather to your hide specification, lining to order", options: "Rib colour, pockets and lining to order.", finishes: ["Custom hardware", "Woven labels", "Embossed patch"] },
+];

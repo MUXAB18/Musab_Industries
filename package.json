@@ -1,24 +1,40 @@
 {
-  "name": "musab-clothing-industries",
+  "name": "musab-industries",
   "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "db:start": "sh scripts/db.sh start",
+    "db:stop": "sh scripts/db.sh stop",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:seed": "tsx scripts/seed.ts",
+    "db:setup": "npm run db:start && npm run db:migrate && npm run db:seed",
+    "db:backup": "sh scripts/backup.sh",
+    "jobs": "tsx scripts/run-jobs.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx scripts/acceptance.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@types/three": "^0.169.0",
+    "drizzle-orm": "^0.45.4",
     "next": "^15.3.0",
+    "pg": "^8.23.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "three": "^0.169.0",
+    "tsx": "^4.23.15",
     "zod": "^3.24.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "drizzle-kit": "^0.31.11",
     "typescript": "^5.7.0"
   }
 }

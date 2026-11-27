@@ -3,7 +3,7 @@ export const site = {
   name: "Musab Industries",
   short: "Musab",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
-  email: "orders@musabclothing.example", // ASSUMED
+  email: "orders@musabclothing.example", // ASSUMED: set the real address in Admin > Settings
   whatsapp: "WhatsApp on request", // ASSUMED
   district: "Industrial area", // ASSUMED: set the real district
   minOrder: 100, // ASSUMED pieces per style

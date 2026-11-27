@@ -1,27 +1,25 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { businesses, type Slug } from "@/config/businesses";
+import { COUNTRIES } from "@/lib/countries";
+import { GLYPHS } from "@/components/sites/glyphs";
+import { track, UTM_KEY } from "@/components/Tracking";
 
 type Errs = Record<string, string[] | undefined>;
-type V = { category: string; quantity: string; details: string; name: string; company: string; email: string; phone: string; website: string };
+type V = { category: string; quantity: string; details: string; name: string; company: string; email: string; phone: string; country: string; companyWebsite: string; targetPrice: string; fax: string };
+const EMPTY: V = { category: "", quantity: "", details: "", name: "", company: "", email: "", phone: "", country: "", companyWebsite: "", targetPrice: "", fax: "" };
 
-const CATS = [
+const CLOTHING_CATS = [
   { v: "Streetwear and casual", s: "Tees, hoodies, denim, jackets" },
-  { v: "Uniforms and workwear", s: "Corporate, medical, industrial" },
+  { v: "Uniforms and workwear", s: "Corporate, healthcare, industrial" },
   { v: "Sportswear", s: "Jerseys, teamwear, activewear" },
   { v: "Other", s: "Something different" },
 ];
-const GARMENTS: Record<string, string[]> = {
-  "Streetwear and casual": ["T-shirt", "Hoodie", "Denim", "Jacket"],
-  "Uniforms and workwear": ["Blazer", "Medical", "Industrial"],
-  "Sportswear": ["Jersey", "Team wear", "Activewear", "Track jacket", "Trousers", "Shorts"],
-};
 const STEPS = ["Product", "Quantity", "Details", "You"];
 const FONTS: [string, string][] = [["Bold sans", "800 1.1rem var(--font-josefin), sans-serif"], ["Elegant serif", "600 1.15rem Georgia, serif"], ["Handwritten", "italic 600 1.15rem 'Brush Script MT', cursive"], ["Condensed caps", "700 1rem 'Arial Narrow', sans-serif"], ["Typewriter", "500 1rem 'Courier New', monospace"]];
 const INK: [string, string][] = [["White", "#ffffff"], ["Black", "#1b1c1f"], ["Navy", "#16294d"], ["Gold", "#e0b020"], ["Red", "#c0392b"], ["Silver", "#b8bcc4"]];
 const PLACE = ["Chest", "Back", "Sleeve", "Neck label", "Hem tag"];
-const IDEAS = ["Screen print", "Embroidery", "Custom labels", "Specific fabric", "Size ratio", "Target date"];
-const QTY = [100, 250, 500, 1000, 2500];
-const FIELD_STEP: Record<string, number> = { category: 0, quantity: 1, details: 2, name: 3, company: 3, email: 3, phone: 3 };
+const FIELD_STEP: Record<string, number> = { category: 0, quantity: 1, targetPrice: 1, details: 2, name: 3, company: 3, email: 3, phone: 3, country: 3, companyWebsite: 3 };
 
 function Icon({ i }: { i: number }) {
   const body = <path d="M9 6l-6 3 2.5 5 3-1.5V26h13V12.5l3 1.5L27 9l-6-3c-.6 2-2.6 3.4-6 3.4S9.6 8 9 6z" />;
@@ -36,14 +34,20 @@ function Icon({ i }: { i: number }) {
   );
 }
 
-export default function QuoteForm({ email, minOrder, sampleDays, children }: { email: string; minOrder: number; sampleDays: number; children?: React.ReactNode }) {
+export default function QuoteForm({ business, email, minOrder, sampleDays, initialCategory = "", initialDetails = "", children }: { business: Slug; email: string; minOrder: number; sampleDays: number; initialCategory?: string; initialDetails?: string; children?: React.ReactNode }) {
+  const b = businesses[business];
+  const clothing = business === "clothing";
+  const CATS = clothing ? CLOTHING_CATS : [...b.categories.map((c) => ({ v: c.label, s: c.blurb })), { v: "Other", s: "Something different" }];
+  const GARMENTS: Record<string, string[]> = Object.fromEntries(b.categories.map((c) => [c.label, c.sub]));
+  const IDEAS = b.quoteIdeas;
+  const QTY = [1, 2, 5, 10, 25].map((m) => m * minOrder);
   const [step, setStep] = useState(0);
   const [garment, setGarment] = useState("");
   const [pl, setPl] = useState({ text: "", font: "", ink: "", place: "" });
   const [files, setFiles] = useState<File[]>([]);
   const [fileErr, setFileErr] = useState("");
   const [dir, setDir] = useState(1);
-  const [v, setV] = useState<V>({ category: "", quantity: "", details: "", name: "", company: "", email: "", phone: "", website: "" });
+  const [v, setV] = useState<V>({ ...EMPTY, category: initialCategory, details: initialDetails });
   const [state, setState] = useState<"idle" | "sending" | "ok" | "bad">("idle");
   const [plOn, setPlOn] = useState(false);
   const isPL = plOn;
@@ -69,6 +73,7 @@ export default function QuoteForm({ email, minOrder, sampleDays, children }: { e
       if (v.name.trim().length < 2) return "Enter your name.";
       if (v.company.trim().length < 2) return "Enter your company or brand.";
       if (!/^\S+@\S+\.\S+$/.test(v.email.trim())) return "Enter a valid email.";
+      if (!v.country) return "Choose your country.";
     }
     return "";
   };
@@ -79,13 +84,15 @@ export default function QuoteForm({ email, minOrder, sampleDays, children }: { e
     const m = check(3); if (m) { setLocal(m); return; }
     setState("sending"); setErrs({}); setMsg("");
     try {
-      const payload = ({ ...v, quantity: qty, details: (garment ? `Garment: ${garment}. ` : "") + (isPL && (pl.text || pl.font || pl.ink || pl.place) ? `Private label: text "${pl.text || "n/a"}", style ${pl.font || "n/a"}, colour ${pl.ink || "n/a"}, placement ${pl.place || "n/a"}. ` : "") + v.details });
+      let touch: { utm?: object; referrer?: string } = {};
+      try { touch = JSON.parse(sessionStorage.getItem(UTM_KEY) || "{}"); } catch { /* storage blocked */ }
+      const payload = ({ ...v, business, utm: JSON.stringify(touch.utm ?? {}), referrer: (touch.referrer ?? "").slice(0, 500), quantity: qty, details: (garment ? `${clothing ? "Garment" : "Product"}: ${garment}. ` : "") + (isPL && (pl.text || pl.font || pl.ink || pl.place) ? `Private label: text "${pl.text || "n/a"}", style ${pl.font || "n/a"}, colour ${pl.ink || "n/a"}, placement ${pl.place || "n/a"}. ` : "") + v.details });
       let init: RequestInit;
       if (files.length) { const fd = new FormData(); Object.entries(payload).forEach(([k, val]) => fd.append(k, String(val))); files.forEach((f) => fd.append("files", f)); init = { method: "POST", body: fd }; }
       else init = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) };
       const res = await fetch("/api/quote", init);
       const json = await res.json();
-      if (res.ok && json.ok) { setState("ok"); setMsg("Request received. We reply with a quote or follow-up questions by email."); }
+      if (res.ok && json.ok) { track("quote_submit", { business, product_type: v.category, quantity: qty }); setState("ok"); setMsg("Request received. We reply with a quote or follow-up questions by email."); }
       else {
         setState("bad"); const f: Errs = json.fields ?? {}; setErrs(f); setMsg(json.error ?? "Something went wrong.");
         const bad = Object.keys(f).filter((k) => f[k]?.length).map((k) => FIELD_STEP[k] ?? 3);
@@ -94,7 +101,7 @@ export default function QuoteForm({ email, minOrder, sampleDays, children }: { e
     } catch { setState("bad"); setMsg("Network error. Try again or email us directly."); }
   }
   const submit = (e: React.FormEvent) => { e.preventDefault(); if (state === "sending") return; step < 3 ? next() : send(); };
-  const reset = () => { setV({ category: "", quantity: "", details: "", name: "", company: "", email: "", phone: "", website: "" }); setState("idle"); setMsg(""); setStep(0); setDir(-1); setFiles([]); setFileErr(""); setPlOn(false); setPl({ text: "", font: "", ink: "", place: "" }); setGarment(""); };
+  const reset = () => { setV(EMPTY); setState("idle"); setMsg(""); setStep(0); setDir(-1); setFiles([]); setFileErr(""); setPlOn(false); setPl({ text: "", font: "", ink: "", place: "" }); setGarment(""); };
   const addIdea = (t: string) => set("details", v.details.trim() ? `${v.details.trim().replace(/[,.]$/, "")}, ${t.toLowerCase()}` : t);
   const E = ({ k }: { k: string }) => (errs[k]?.[0] ? <span className="err" role="alert">{errs[k]![0]}</span> : null);
 
@@ -164,14 +171,16 @@ export default function QuoteForm({ email, minOrder, sampleDays, children }: { e
                     <div className="qopts" role="radiogroup" aria-label="Product line">
                       {CATS.map((c, i) => (
                         <button type="button" role="radio" aria-checked={v.category === c.v} key={c.v} className={`qopt ${v.category === c.v ? "on" : ""}`} onClick={() => { set("category", c.v); setGarment(""); if (!GARMENTS[c.v]) setTimeout(() => go(1), 350); }}>
-                          <Icon i={i} /><span><b>{c.v}</b><small>{c.s}</small></span><i aria-hidden="true" />
+                          {clothing ? <Icon i={i} /> : (
+                            <svg viewBox="0 0 160 160" width="30" height="32" fill="none" stroke="currentColor" strokeWidth="9" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">{GLYPHS[b.categories[i]?.id ?? ""] ?? <path d="M40 80h.1M80 80h.1M120 80h.1" strokeWidth="18" />}</svg>
+                          )}<span><b>{c.v}</b><small>{c.s}</small></span><i aria-hidden="true" />
                         </button>
                       ))}
                     </div>
                     {GARMENTS[v.category] && (
                       <div className="qgar">
-                        <p>Which garment?</p>
-                        <div role="radiogroup" aria-label="Garment">
+                        <p>{clothing ? "Which garment?" : "Which product?"}</p>
+                        <div role="radiogroup" aria-label="Product">
                           {GARMENTS[v.category].map((g) => (
                             <button type="button" role="radio" aria-checked={garment === g} key={g} className={garment === g ? "on" : ""} onClick={() => { setGarment(g); setTimeout(() => go(1), 350); }}>{g}</button>
                           ))}
@@ -192,12 +201,15 @@ export default function QuoteForm({ email, minOrder, sampleDays, children }: { e
                     <div className="qchips">{QTY.map((n) => <button type="button" key={n} className={qty === n ? "on" : ""} onClick={() => set("quantity", String(n))}>{n.toLocaleString()}</button>)}</div>
                     <p className={`qhint ${qty > 0 && qty < minOrder ? "warn" : ""}`}>{qty > 0 && qty < minOrder ? `Our minimum is ${minOrder} pieces per style. Send it anyway and we will talk options.` : `Minimum order is ${minOrder} pieces per style.`}</p>
                     <E k="quantity" />
+                    <div className="qfields qprice">
+                      <label><span>Target price per piece, USD <small>(optional)</small></span><input name="targetPrice" type="number" min={0} step="0.01" inputMode="decimal" value={v.targetPrice} onChange={(e) => set("targetPrice", e.target.value)} aria-invalid={!!errs.targetPrice} /><E k="targetPrice" /></label>
+                    </div>
                   </>
                 )}
                 {step === 2 && (
                   <>
                     <h3>Tell us about it</h3>
-                    <textarea aria-label="What do you need made?" name="details" rows={4} placeholder="Garment type, fabric, colours, print or embroidery, target delivery date" value={v.details} onChange={(e) => set("details", e.target.value)} />
+                    <textarea aria-label="What do you need made?" name="details" rows={4} placeholder={clothing ? "Garment type, fabric, colours, print or embroidery, target delivery date" : "Product, material, size, finish, packaging, target delivery date"} value={v.details} onChange={(e) => set("details", e.target.value)} />
                     <div className="qchips" aria-label="Quick add">{IDEAS.map((t) => <button type="button" key={t} onClick={() => addIdea(t)}>+ {t}</button>)}</div>
                     <E k="details" />
                     <label className="qpltog">
@@ -256,10 +268,12 @@ export default function QuoteForm({ email, minOrder, sampleDays, children }: { e
                     <div className="qfields">
                       <label>Your name<input name="name" autoComplete="name" value={v.name} onChange={(e) => set("name", e.target.value)} aria-invalid={!!errs.name} /><E k="name" /></label>
                       <label>Company or brand<input name="company" autoComplete="organization" value={v.company} onChange={(e) => set("company", e.target.value)} aria-invalid={!!errs.company} /><E k="company" /></label>
-                      <label>Email<input name="email" type="email" autoComplete="email" value={v.email} onChange={(e) => set("email", e.target.value)} aria-invalid={!!errs.email} /><E k="email" /></label>
-                      <label>Phone or WhatsApp <small>(optional)</small><input name="phone" type="tel" autoComplete="tel" value={v.phone} onChange={(e) => set("phone", e.target.value)} /></label>
+                      <label>Business email<input name="email" type="email" autoComplete="email" value={v.email} onChange={(e) => set("email", e.target.value)} aria-invalid={!!errs.email} /><E k="email" /></label>
+                      <label><span>Phone or WhatsApp <small>(optional)</small></span><input name="phone" type="tel" autoComplete="tel" value={v.phone} onChange={(e) => set("phone", e.target.value)} /></label>
+                      <label>Country<select name="country" autoComplete="country-name" value={v.country} onChange={(e) => set("country", e.target.value)} aria-invalid={!!errs.country}><option value="">Choose…</option>{COUNTRIES.map((c) => <option key={c}>{c}</option>)}</select><E k="country" /></label>
+                      <label><span>Company website <small>(optional)</small></span><input name="companyWebsite" autoComplete="url" placeholder="brand.com" value={v.companyWebsite} onChange={(e) => set("companyWebsite", e.target.value)} aria-invalid={!!errs.companyWebsite} /><E k="companyWebsite" /></label>
                     </div>
-                    <div className="hp" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" value={v.website} onChange={(e) => set("website", e.target.value)} /></label></div>
+                    <div className="hp" aria-hidden="true"><label>Fax<input name="fax" tabIndex={-1} autoComplete="off" value={v.fax} onChange={(e) => set("fax", e.target.value)} /></label></div>
                   </>
                 )}
               </div>

@@ -312,7 +312,7 @@ form.quote { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; backgroun
   .hero2 .touch { position: static; order: 5; padding: 24px var(--gutter) 0; }
   .hero2 .cta { position: static; order: 4; margin: 24px var(--gutter) 0; justify-content: center; }
   .pill-wrap { position: static; }
-  .menu-panel { position: fixed; left: 16px; right: 16px; top: 82px; width: auto; transform: translateY(-10px) scale(.97); }
+  .menu-panel { position: fixed; left: 16px; right: 16px; top: 82px; width: auto; max-height: calc(100svh - 98px); overflow-y: auto; transform: translateY(-10px) scale(.97); }
   .menu-panel.open { transform: none; }
 }
 @media (max-width: 640px) { .mp-grid { grid-template-columns: 1fr; } .mp-item { min-height: 60px; } .mp-foot { flex-direction: column; align-items: stretch; padding: 12px 4px 4px; } .mp-mail { text-align: center; } .mp-cta { justify-content: center; } }

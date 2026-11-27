@@ -1,0 +1,105 @@
+"use server";
+import { and, eq, ne, sql } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { db, users } from "@/db";
+import { requireUser } from "@/lib/auth";
+import { defaultScoring, getFacts, writeSetting } from "@/lib/settings";
+import { findClaims, claimError } from "@/lib/claims";
+import { getVerifiedClaims } from "@/lib/settings";
+import { hashPassword, verifyPassword } from "@/lib/crypto";
+import { sendTelegram } from "@/lib/telegram";
+import { sendWeeklyReport } from "@/lib/report";
+import { businesses, isSlug } from "@/config/businesses";
+import { errText } from "@/lib/log";
+import { done, num, str } from "./util";
+
+const BACK = "/admin/settings";
+
+export async function saveBusiness(form: FormData) {
+  await requireUser("owner");
+  const slug = str(form, "business");
+  if (!isSlug(slug)) done(BACK, "Unknown business.", true);
+  const moq = num(form, "moq"), sampleDays = num(form, "sampleDays"), priceMin = num(form, "priceMin"), priceMax = num(form, "priceMax");
+  const email = str(form, "email");
+  if (!moq || moq < 1 || !sampleDays || sampleDays < 1) done(BACK, "Minimum order and sample days must be above zero.", true);
+  if (!z.string().email().safeParse(email).success) done(BACK, "Enter a valid contact email.", true);
+  if ((priceMin == null) !== (priceMax == null) || (priceMin != null && priceMax != null && priceMin > priceMax)) done(BACK, "Enter both price limits (lowest first), or leave both empty.", true);
+  const products: Record<string, { moq?: number; price?: string }> = {};
+  for (const p of businesses[slug].products) {
+    const m = num(form, `moq:${p.id}`), price = str(form, `price:${p.id}`);
+    if (m || price) products[p.id] = { ...(m ? { moq: m } : {}), ...(price ? { price } : {}) };
+  }
+  const next = { ...(await getFacts(slug)), moq, sampleDays, leadWeeks: str(form, "leadWeeks"), priceMin, priceMax, email, whatsapp: str(form, "whatsapp"), hours: str(form, "hours"), products };
+  const claims = findClaims([next.leadWeeks, next.hours, ...Object.values(products).map((p) => p.price ?? "")].join("\n"), await getVerifiedClaims());
+  if (claims.length) done(BACK, claimError(claims), true);
+  await writeSetting(`business:${slug}`, next);
+  revalidatePath("/", "layout");
+  done(BACK, `${businesses[slug].name} saved.`);
+}
+
+export async function saveScoring(form: FormData) {
+  await requireUser("owner");
+  const next = { ...defaultScoring };
+  for (const k of ["moqPoints", "businessEmailPoints", "websitePoints", "targetPricePoints", "priorityCountryPoints", "messagePoints", "messageMinLength", "hotThreshold"] as const) {
+    const v = num(form, k);
+    if (v == null || v < 0) done(BACK, "Scoring values must be zero or more.", true);
+    next[k] = Math.round(v);
+  }
+  next.priorityCountries = str(form, "priorityCountries").split(",").map((s) => s.trim()).filter(Boolean);
+  await writeSetting("scoring", next);
+  done(BACK, "Scoring rules saved. They apply to new leads.");
+}
+
+export async function saveNotifications(form: FormData) {
+  await requireUser("owner");
+  await writeSetting("notifications", { reportEmail: str(form, "reportEmail"), telegramEnabled: !!form.get("telegramEnabled"), weeklyReport: !!form.get("weeklyReport") });
+  done(BACK, "Notification settings saved.");
+}
+export async function saveClaims(form: FormData) {
+  await requireUser("owner");
+  const list = str(form, "claims").split(",").map((s) => s.trim()).filter(Boolean);
+  if (list.length && !form.get("held")) done(BACK, "Tick the box to confirm you hold the certificates for these terms.", true);
+  await writeSetting("verifiedClaims", { list });
+  done(BACK, "Verified claims saved.");
+}
+export async function testTelegram() {
+  await requireUser("owner");
+  let r;
+  try { r = await sendTelegram("Test alert from the Musab Industries admin panel."); } catch (e) { done(BACK, errText(e), true); }
+  done(BACK, r === "sent" ? "Test alert sent." : "Telegram is not configured.", r !== "sent");
+}
+export async function reportNow() {
+  await requireUser("owner");
+  let r;
+  try { r = await sendWeeklyReport(); } catch (e) { done(BACK, errText(e), true); }
+  done(BACK, r === "sent" ? "Report sent." : r === "logged" ? "Email is not configured, so the report was only written to the server log." : "Weekly report is off or has no recipient.", r !== "sent");
+}
+
+const password = z.string().min(10, "Use at least 10 characters.").max(200);
+export async function addUser(form: FormData) {
+  await requireUser("owner");
+  const email = str(form, "email").toLowerCase(), pw = password.safeParse(str(form, "password")), role = str(form, "role") === "owner" ? "owner" : "staff";
+  if (!z.string().email().safeParse(email).success) done(BACK, "Enter a valid email.", true);
+  if (!pw.success) done(BACK, pw.error.issues[0].message, true);
+  const made = await db.insert(users).values({ email, passwordHash: hashPassword(pw.data), role }).onConflictDoNothing().returning();
+  done(BACK, made.length ? "User added." : "That email already has an account.", !made.length);
+}
+export async function removeUser(form: FormData) {
+  const me = await requireUser("owner");
+  const id = Number(form.get("id"));
+  if (id === me.id) done(BACK, "You cannot remove your own account.", true);
+  const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(users).where(and(eq(users.role, "owner"), ne(users.id, id)));
+  if (!n) done(BACK, "At least one owner must remain.", true);
+  await db.delete(users).where(eq(users.id, id));
+  done(BACK, "User removed.");
+}
+export async function changePassword(form: FormData) {
+  const me = await requireUser("owner");
+  const [u] = await db.select().from(users).where(eq(users.id, me.id));
+  const pw = password.safeParse(str(form, "next"));
+  if (!verifyPassword(str(form, "current"), u.passwordHash)) done(BACK, "Current password is wrong.", true);
+  if (!pw.success) done(BACK, pw.error.issues[0].message, true);
+  await db.update(users).set({ passwordHash: hashPassword(pw.data) }).where(eq(users.id, me.id));
+  done("/admin/login", "Password changed.");
+}

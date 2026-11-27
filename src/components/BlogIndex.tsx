@@ -1,4 +1,5 @@
 "use client";
+import { to } from "@/config/businesses";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -41,7 +42,7 @@ export default function BlogIndex({ posts }: { posts: P[] }) {
       <ul className="bgrid" key={t}>
         {shown.map((p, i) => (
           <li key={p.slug} className={i === 0 && t === "All" ? "feat" : ""} style={{ "--i": i } as React.CSSProperties}>
-            <Link href={`/blog/${p.slug}`} className="bcard">
+            <Link href={to("clothing", `/blog/${p.slug}`)} className="bcard">
               <span className="bcover"><Cover slug={p.slug} /><em>{p.topic}</em></span>
               <span className="btext">
                 <small>{p.minutes} min read</small>
