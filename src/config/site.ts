@@ -4,7 +4,7 @@ export const site = {
   short: "Musab",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   email: "musabindustries@gmail.com", // public contact address; leather and surgical can be changed in Admin > Settings
-  whatsapp: "WhatsApp on request", // ASSUMED
+  whatsapp: "+92 370 8316591", // public WhatsApp number; can be changed in Admin > Settings
   district: "Industrial area", // ASSUMED: set the real district
   minOrder: 100, // ASSUMED pieces per style
   sampleDays: 10, // ASSUMED

@@ -3,7 +3,11 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db, leads, orders, businesses as businessRows } from "@/db";
 import { requireUser } from "@/lib/auth";
-import { STATUSES, addNote, cancelFollowups, logInbound, sendReply, setStatus, type Status } from "@/lib/leads";
+import { z } from "zod";
+import { STATUSES, STATUS_LABELS, addNote, businessId, cancelFollowups, createLead, logInbound, sendReply, setStatus, type Status } from "@/lib/leads";
+import { LEAD_SOURCES } from "@/lib/lead-sources";
+import { categoryName } from "@/lib/categories";
+import { attempt } from "./attempt";
 import { draftReply } from "@/lib/ai";
 import { getFacts } from "@/lib/settings";
 import { interactions } from "@/db";
@@ -75,22 +79,73 @@ export async function stopFollowups(form: FormData) {
   done(page(id), `${n} follow-up(s) cancelled.`);
 }
 
-const ORDER_STATUSES = ["quoted", "confirmed", "in_production", "shipped", "delivered"];
-export async function saveOrder(form: FormData) {
+// ---- Typing in and correcting leads ---------------------------------------------------------
+
+const optional = (max: number) => z.string().trim().max(max);
+const leadSchema = z.object({
+  business: z.enum(["clothing", "leather", "surgical"], { message: "Choose a category." }),
+  name: z.string().trim().min(2, "Enter the buyer's name.").max(100),
+  company: optional(140), email: z.union([z.literal(""), z.string().trim().toLowerCase().email("Enter a valid email, or leave it empty.").max(160)]),
+  phone: optional(40), country: optional(80), companyWebsite: optional(200), category: optional(80),
+  quantity: z.union([z.literal(""), z.coerce.number().int("Quantity is a whole number.").min(1, "Quantity is at least 1.").max(10_000_000)]),
+  targetPrice: z.union([z.literal(""), z.coerce.number().positive("Price is above zero.").max(10_000_000)]),
+  details: optional(4000),
+});
+function leadFrom(form: FormData) {
+  const p = leadSchema.safeParse(Object.fromEntries(["business", "name", "company", "email", "phone", "country", "companyWebsite", "category", "quantity", "targetPrice", "details"].map((k) => [k, str(form, k)])));
+  if (!p.success) throw new Error(p.error.issues[0].message);
+  if (!p.data.email && !p.data.phone) throw new Error("Enter an email or a phone number, so the buyer can be reached.");
+  return p.data;
+}
+
+/** An enquiry that arrived by phone, WhatsApp, at a fair, or anywhere else outside the website. */
+export async function addLead(form: FormData) {
   await requireUser();
-  const id = Number(form.get("orderId")), back = str(form, "back").startsWith("/admin") ? str(form, "back") : "/admin/pipeline";
-  const status = str(form, "status");
-  if (!ORDER_STATUSES.includes(status)) done(back, "Unknown order status.", true);
-  await db.update(orders).set({ status, totalAmount: num(form, "amount")?.toString() ?? null, currency: str(form, "currency").toUpperCase().slice(0, 3) || "USD" }).where(eq(orders.id, id));
+  return attempt(async () => {
+    const d = leadFrom(form), source = str(form, "source");
+    const lead = await createLead({
+      ...d, details: d.details || "Added by hand.", quantity: d.quantity === "" ? undefined : d.quantity, targetPrice: d.targetPrice === "" ? undefined : d.targetPrice,
+      source: LEAD_SOURCES.includes(source) ? source : "other", origin: "Lead added by hand", quiet: form.get("autoEmail") !== "on",
+    });
+    return [page(lead.id), "Lead added."];
+  });
+}
+
+export async function editLead(form: FormData) {
+  await requireUser();
+  const id = Number(form.get("id"));
+  return attempt(async () => {
+    const d = leadFrom(form);
+    const [old] = await db.select({ businessId: leads.businessId }).from(leads).where(eq(leads.id, id));
+    if (!old) throw new Error("That lead no longer exists.");
+    const bId = await businessId(d.business);
+    await db.update(leads).set({
+      businessId: bId, contactName: d.name, company: d.company || null, email: d.email, phone: d.phone || null, country: d.country || null,
+      companyWebsite: d.companyWebsite || null, productInterest: d.category || null, quantity: d.quantity === "" ? null : d.quantity,
+      targetPrice: d.targetPrice === "" ? null : String(d.targetPrice), message: d.details || null, updatedAt: new Date(),
+    }).where(eq(leads.id, id));
+    await addNote(id, "system", "internal", old.businessId === bId ? "Details corrected" : `Moved to ${categoryName(d.business)}`);
+    return [page(id), "Lead saved."];
+  });
+}
+
+/** Ticked leads on the list, all moved to one stage. */
+export async function bulkStatus(form: FormData) {
+  await requireUser();
+  const back = str(form, "back").startsWith("/admin/leads") ? str(form, "back") : "/admin/leads";
+  const status = str(form, "status"), chosen = form.getAll("lead").map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 100);
+  if (!isStatus(status)) done(back, "Choose the stage to move them to.", true);
+  if (!chosen.length) done(back, "Tick at least one lead.", true);
+  for (const id of chosen) await setStatus(id, status);
   revalidatePath("/admin", "layout");
-  done(back, "Order saved.");
+  done(back, `${chosen.length} lead(s) moved to ${STATUS_LABELS[status]}.`);
 }
 
 export async function deleteLead(form: FormData) {
   await requireUser("owner");
   const id = Number(form.get("id"));
   if (str(form, "confirm") !== "DELETE") done(page(id), "Type DELETE to confirm.", true);
-  const [o] = await db.select({ id: orders.id }).from(orders).where(eq(orders.leadId, id));
+  const [o] = await db.select({ id: orders.id }).from(orders).where(eq(orders.leadId, id)).limit(1);
   if (o) done(page(id), "This lead has an order, so it cannot be deleted.", true);
   await db.delete(leads).where(eq(leads.id, id));
   revalidatePath("/admin", "layout");

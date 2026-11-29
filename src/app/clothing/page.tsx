@@ -3,13 +3,17 @@ import FitText from "@/components/FitText";
 import QuoteForm from "@/components/QuoteForm";
 import Mark from "@/components/Mark";
 import Reveal from "@/components/Reveal";
-import ProductShowcase from "@/components/ProductShowcase";
 import SwatchFan from "@/components/SwatchFan";
+import Range from "@/components/sites/clothing/Range";
+import HomeProducts from "@/components/sites/clothing/HomeProducts";
 import Faq from "@/components/Faq";
 import SiteFooter from "@/components/SiteFooter";
-import { decorations, fabrics, faqs, lines, site as defaults, steps } from "@/config/site";
+import { decorations, fabrics, faqs, site as defaults, steps } from "@/config/site";
 import { getFacts } from "@/lib/settings";
 import { GROUP_NAME, siteUrl } from "@/config/businesses";
+import { seoMeta } from "@/lib/seo/meta";
+import SeoExtras, { BuiltIn } from "@/components/seo/SeoExtras";
+import { getContent } from "@/lib/seo/store";
 
 
 const stepWords = ["One", "Two", "Three", "Four", "Five"];
@@ -45,12 +49,16 @@ function StepArt({ i }: { i: number }) {
   );
 }
 
-export const metadata = { alternates: { canonical: siteUrl("clothing") } };
+export const generateMetadata = () => seoMeta("/clothing");
 
 export default async function Home() {
-  const f = await getFacts("clothing");
+  const [f, content] = await Promise.all([getFacts("clothing"), getContent()]);
   const site = { ...defaults, email: f.email, minOrder: f.moq, sampleDays: f.sampleDays, leadWeeks: f.leadWeeks };
   const stepTags = ["Tech pack in", `Sample in ${site.sampleDays} days`, "Dedicated lines", "Checked per lot", "Full paperwork"];
+  // The SEO panel's Content Manager can replace the questions and the process steps.
+  const own = content["/clothing"] ?? {};
+  const questions = own.faqs ?? faqs({ minOrder: site.minOrder, sampleDays: site.sampleDays, leadWeeks: site.leadWeeks });
+  const process = own.steps?.map((x, i) => ({ n: String(i + 1).padStart(2, "0"), ...x })) ?? steps;
   const jsonLd = {
     "@context": "https://schema.org", "@type": "Organization", name: site.name, legalName: GROUP_NAME, url: siteUrl("clothing"), email: site.email,
     address: { "@type": "PostalAddress", addressLocality: "Sialkot", addressCountry: "PK" },
@@ -98,21 +106,7 @@ export default async function Home() {
           </a>
         </section>
 
-        <section id="lines" className="screen" aria-labelledby="lines-h">
-          <Reveal className="wrap">
-            <div className="lines-top">
-              <div>
-                <p className="eyebrow rv-i">Product lines</p>
-                <h2 id="lines-h">
-                  <span className="mask"><span style={{ "--d": ".08s" } as React.CSSProperties}>Four lines.</span></span>
-                  <span className="mask"><span style={{ "--d": ".2s" } as React.CSSProperties}>One production floor.</span></span>
-                </h2>
-              </div>
-              <p className="lede rv-i" style={{ "--d": ".35s" } as React.CSSProperties}>Each line runs on its own sewing setup, so a uniform order never waits behind a streetwear drop.</p>
-            </div>
-            <ProductShowcase lines={lines.filter((l) => l.id !== "private-label")} facts={{ minOrder: site.minOrder, sampleDays: site.sampleDays, leadWeeks: site.leadWeeks }} />
-          </Reveal>
-        </section>
+        <Range />
 
         <section id="fabrics" className="screen alt" aria-labelledby="fabrics-h">
           <Reveal className="wrap">
@@ -126,6 +120,8 @@ export default async function Home() {
           </Reveal>
         </section>
 
+        <HomeProducts />
+
         <section id="process" className="screen" aria-labelledby="process-h">
           <Reveal className="wrap">
             <p className="eyebrow rv-i">Production process</p>
@@ -134,7 +130,7 @@ export default async function Home() {
             </h2>
             <p className="lede center rv-i" style={{ "--d": ".25s" } as React.CSSProperties}>Five stages, one approved sample as the standard for every piece.</p>
             <div className="steps-row">
-              {steps.map((s, i) => (
+              {process.map((s, i) => (
                 <article className="step-card rv-i" key={s.n} style={{ "--d": `${0.3 + i * 0.12}s` } as React.CSSProperties}>
                   <p className="step-label">Step {stepWords[i]}</p>
                   <h3>{s.title}</h3>
@@ -202,14 +198,15 @@ export default async function Home() {
         <section id="faq" className="screen" aria-labelledby="faq-h">
           <Reveal className="wrap">
             <div className="rv-i" style={{ "--d": ".1s" } as React.CSSProperties}>
-              <Faq items={faqs({ minOrder: site.minOrder, sampleDays: site.sampleDays, leadWeeks: site.leadWeeks })} email={site.email} />
+              <Faq items={questions} email={site.email} />
             </div>
           </Reveal>
         </section>
+        <SeoExtras path="/clothing" />
       </main>
       <SiteFooter />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs({ minOrder: site.minOrder, sampleDays: site.sampleDays, leadWeeks: site.leadWeeks }).map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }) }} />
+      <BuiltIn path="/clothing" id="organization" data={jsonLd} />
+      <BuiltIn path="/clothing" id="faq" data={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: questions.map((x) => ({ "@type": "Question", name: x.q, acceptedAnswer: { "@type": "Answer", text: x.a } })) }} />
     </>
   );
 }

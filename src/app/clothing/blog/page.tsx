@@ -1,11 +1,13 @@
+import { seoMeta } from "@/lib/seo/meta";
+import SeoExtras from "@/components/seo/SeoExtras";
 import type { Metadata } from "next";
 import Reveal from "@/components/Reveal";
 import BlogIndex from "@/components/BlogIndex";
 import Header from "@/components/Header";
 import SiteFooter from "@/components/SiteFooter";
-import { allPosts } from "@/lib/content";
+import { sitePosts as allPosts } from "@/lib/seo/blog";
 
-export const metadata: Metadata = { title: "Guides", description: "Practical guides on tech packs, fabrics and decoration from a custom clothing manufacturer.", alternates: { canonical: "/blog" } };
+export const generateMetadata = () => seoMeta("/clothing/blog");
 
 export default async function Blog() {
   const posts = await allPosts("clothing");
@@ -29,6 +31,7 @@ export default async function Blog() {
             <BlogIndex posts={posts.map(({ slug, topic, title, excerpt, minutes }) => ({ slug, topic, title, excerpt, minutes }))} />
           </div>
         </section>
+        <SeoExtras path="/clothing/blog" />
       </main>
       <SiteFooter />
     </>

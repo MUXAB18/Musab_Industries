@@ -14,8 +14,8 @@ import { done, str } from "./util";
 export async function saveTemplate(form: FormData) {
   const user = await requireUser();
   const slug = str(form, "business"), key = str(form, "key") as TemplateKey, intent = str(form, "intent");
-  if (!isSlug(slug) || !TEMPLATE_KEYS.includes(key)) done("/admin/replies", "Unknown template.", true);
-  const back = `/admin/replies?business=${slug}&key=${key}`;
+  if (!isSlug(slug) || !TEMPLATE_KEYS.includes(key)) done("/automation/replies", "Unknown template.", true);
+  const back = `/automation/replies?business=${slug}&key=${key}`;
   const t = intent === "reset" ? defaultTemplates(slug)[key] : { subject: str(form, "subject"), body: str(form, "body") };
   if (!t.subject || !t.body) done(back, "Subject and message are both required.", true);
   const claims = findClaims(`${t.subject}\n${t.body}`, await getVerifiedClaims());
@@ -30,6 +30,6 @@ export async function saveTemplate(form: FormData) {
   }
   const bId = await businessId(slug);
   await db.insert(emailTemplates).values({ businessId: bId, key, ...t }).onConflictDoUpdate({ target: [emailTemplates.businessId, emailTemplates.key], set: t });
-  revalidatePath("/admin/replies");
+  revalidatePath("/automation/replies");
   done(back, intent === "reset" ? "Original wording restored." : "Saved. The next email uses this wording.");
 }

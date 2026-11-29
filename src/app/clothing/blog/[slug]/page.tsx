@@ -1,3 +1,6 @@
+import { seoMeta } from "@/lib/seo/meta";
+import SeoExtras from "@/components/seo/SeoExtras";
+import PostBody from "@/components/seo/PostBody";
 import { to } from "@/config/businesses";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -5,11 +8,10 @@ import { notFound } from "next/navigation";
 import Header from "@/components/Header";
 import ReadProgress from "@/components/ReadProgress";
 import SiteFooter from "@/components/SiteFooter";
-import { allPosts } from "@/lib/content";
+import { sitePosts as allPosts } from "@/lib/seo/blog";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const { slug } = await params; const p = (await allPosts("clothing")).find((x) => x.slug === slug);
-  return p ? { title: p.title, description: p.excerpt, alternates: { canonical: `/blog/${p.slug}` } } : {};
+  return seoMeta(`/clothing/blog/${(await params).slug}`);
 }
 
 export default async function Post({ params }: { params: Promise<{ slug: string }> }) {
@@ -32,13 +34,14 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
         </section>
         <article className="screen">
           <div className="wrap narrow prose">
-            {p.body.map((b, k) => (<div key={k}>{b.h && <h2>{b.h}</h2>}<p>{b.p}</p></div>))}
+            <PostBody post={p} />
             <div className="post-end">
               <Link href={to("clothing", "/#quote")} className="btn btn-primary">Request a quote</Link>
               <Link href={to("clothing", `/blog/${next.slug}`)} className="post-next">Next: {next.title}</Link>
             </div>
           </div>
         </article>
+        <SeoExtras path={`/clothing/blog/${p.slug}`} />
       </main>
       <SiteFooter />
     </>

@@ -1,30 +1,36 @@
 import Link from "next/link";
 import Header from "@/components/Header";
 import SiteFooter from "@/components/SiteFooter";
-import { businesses, GROUP_NAME, GROUP_TAGLINE, type Slug, to, hubHref } from "@/config/businesses";
+import { GROUP_NAME, type Slug } from "@/config/businesses";
+import { getLayouts } from "@/lib/seo/store";
+import { defaultFooter } from "@/lib/seo/layout";
+import FooterExtras from "@/components/seo/FooterExtras";
 import type { Facts } from "@/lib/settings";
 
-const NAV = [["/products", "Products"], ["/process", "Process"], ["/about", "About"], ["/blog", "Blog"], ["/contact", "Contact"]];
-
-export default function Chrome({ slug, facts, children }: { slug: Slug; facts: Facts; children: React.ReactNode }) {
+export default async function Chrome({ slug, facts, children }: { slug: Slug; facts: Facts; children: React.ReactNode }) {
   if (slug === "clothing") return <div className="theme-clothing"><Header /><main id="main">{children}</main><SiteFooter /></div>;
-  const b = businesses[slug], wa = facts.whatsapp.replace(/\D/g, "");
+  const wa = facts.whatsapp.replace(/\D/g, "");
+  const f = (await getLayouts())[slug]?.footer ?? defaultFooter(slug), email = f.email || facts.email;
   return (
     <div className={`theme-${slug} s-root`}>
-      <Header slug={slug} contact={facts.email} />
+      <Header slug={slug} contact={email} />
       <main id="main">{children}</main>
       <footer className="s-foot dark">
         <div className="wrap s-foot-grid">
-          <div><strong>{GROUP_NAME}</strong><p>{GROUP_TAGLINE}</p></div>
-          <div><h2>Products</h2><ul>{b.categories.map((c) => <li key={c.id}><Link href={to(slug, `/products/category/${c.id}`)}>{c.label}</Link></li>)}</ul></div>
-          <div><h2>Company</h2><ul>{NAV.slice(1).map(([h, t]) => <li key={h}><Link href={to(slug, h)}>{t}</Link></li>)}<li><a href={hubHref(slug)}>All Musab businesses</a></li></ul></div>
+          <div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {f.logo && <img src={f.logo} alt={GROUP_NAME} width={120} height={70} />}
+            <strong>{GROUP_NAME}</strong><p>{f.tagline}</p>
+          </div>
+          {f.columns.map((c) => <div key={c.title}><h2>{c.title}</h2><ul>{c.links.map((l, i) => <li key={i}><Link href={l.href}>{l.label}</Link></li>)}</ul></div>)}
           <div><h2>Get in touch</h2><ul>
-            <li><a href={`mailto:${facts.email}`}>{facts.email}</a></li>
+            <li><a href={`mailto:${email}`}>{email}</a></li>
             {wa && <li><a href={`https://wa.me/${wa}`} rel="noopener">WhatsApp</a></li>}
             <li>{facts.hours}</li>
           </ul></div>
         </div>
-        <p className="wrap s-copy">© {new Date().getFullYear()} {GROUP_NAME}</p>
+        <div className="wrap"><FooterExtras f={f} /></div>
+        <p className="wrap s-copy">{f.copyright.replace("{year}", String(new Date().getFullYear()))}</p>
       </footer>
     </div>
   );

@@ -5,19 +5,23 @@ import assert from "node:assert/strict";
 import { Client } from "pg";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { and, eq, sql } from "drizzle-orm";
+import { socialChecks } from "./social-checks";
+import { seoChecks } from "./seo-checks";
 
 const url = new URL(process.env.DATABASE_URL!);
 const testName = `${url.pathname.slice(1)}_test`;
 
 const sent: { url: string; body: any }[] = [];
 let failEmail = false;
+// Social tests replace this to play the platforms' part, including their failures.
+let platform: ((url: string, init: any) => Response | undefined) | null = null;
 globalThis.fetch = (async (input: any, init?: any) => {
   const u = String(input);
   if (u.includes("api.resend.com") && failEmail) return new Response("temporary outage", { status: 500 });
-  if (!/api\.resend\.com|api\.telegram\.org|graph\.facebook\.com/.test(u)) throw new Error(`unexpected network call: ${u}`);
-  const body = typeof init?.body === "string" ? JSON.parse(init.body) : Object.fromEntries(init?.body ?? []);
+  if (!/api\.resend\.com|api\.telegram\.org|graph\.facebook\.com|api\.linkedin\.com|upload\.linkedin-example\.com/.test(u)) throw new Error(`unexpected network call: ${u}`);
+  const body = typeof init?.body === "string" ? JSON.parse(init.body) : init?.body instanceof Uint8Array ? { bytes: init.body.length } : Object.fromEntries(init?.body ?? []);
   sent.push({ url: u, body });
-  return Response.json({ id: "test-id", post_id: "page_post" });
+  return platform?.(u, init) ?? Response.json({ id: "test-id", post_id: "page_post" });
 }) as typeof fetch;
 
 let passed = 0, failed = 0;
@@ -115,6 +119,61 @@ async function check(name: string, fn: () => Promise<void>) {
     const o = await d.db.select().from(d.orders).where(eq(d.orders.leadId, l.id));
     assert.equal(o.length, 1); assert.equal(Number(o[0].totalAmount), 5000);
   });
+  await check("a lead typed in by hand emails nobody", async () => {
+    const l = await L.createLead({ ...form({ email: "walkin@brand-example.com", quantity: 900 }), quiet: true, source: "exhibition" });
+    assert.equal((await jobs(l.id)).length, 0);
+    assert.equal(l.source, "exhibition");
+  });
+  await check("orders take items, stages, payments and history; a buyer can order twice", async () => {
+    const O = await import("../src/lib/orders");
+    const l = await L.createLead(form({ email: "repeat@brand-example.com", targetPrice: "8" }));
+    await Promise.all([L.setStatus(l.id, "won"), L.setStatus(l.id, "won")]);
+    const [first, ...extra] = await d.db.select().from(d.orders).where(eq(d.orders.leadId, l.id));
+    assert.equal(extra.length, 0, "two people marking it won made two orders");
+    assert.equal(first.businessId, l.businessId); assert.equal(first.email, "repeat@brand-example.com");
+    assert.deepEqual(first.items, [{ name: "Wallets", quantity: 500, unitPrice: 8 }]);
+    const details = {
+      businessId: l.businessId, customerName: "Anna", company: "Weber", email: "repeat@brand-example.com", phone: null, country: "Germany",
+      items: [{ name: "Belt", quantity: 3, unitPrice: 0.1 }, { name: "Wallet", quantity: 2, unitPrice: 5 }], amount: 999, currency: "USD",
+      dueDate: "2027-01-15", courier: null, trackingNumber: null, shippingAddress: null, notes: null,
+    };
+    const second = await O.createOrder(details, { leadId: l.id, actor: "owner@example.test" });
+    assert.equal(Number(second.totalAmount), 10.3, "priced items add up to the total");
+    await assert.rejects(O.createOrder({ ...details, items: [details.items[0], { name: "No price", quantity: 1, unitPrice: null }] }), /unit price/);
+    await assert.rejects(O.createOrder({ ...details, customerName: null, company: null }), /name or company/);
+    await O.updateOrder(second.id, { ...details, courier: "DHL", trackingNumber: "JD0146" }, "owner@example.test");
+    await O.moveOrder(second.id, "shipped", "Left Sialkot", "owner@example.test");
+    await assert.rejects(O.moveOrder(second.id, "lost", "", "x"), /Unknown/);
+    await Promise.all([O.recordPayment(second.id, 4, "advance", "x"), O.recordPayment(second.id, 6.3, "balance", "x")]);
+    await assert.rejects(O.recordPayment(second.id, -50, "", "x"), /less than zero/);
+    const now = await O.findOrder(second.id);
+    assert.equal(Number(now.paidAmount), 10.3); assert.equal(now.status, "shipped"); assert.equal(now.trackingNumber, "JD0146");
+    const history = await d.db.select().from(d.orderEvents).where(eq(d.orderEvents.orderId, second.id));
+    assert.ok(history.some((h) => h.note.includes("tracking JD0146")) && history.some((h) => h.note.includes("Left Sialkot")));
+    assert.equal(history.filter((h) => h.note.startsWith("Payment received")).length, 2);
+    await assert.rejects(O.deleteOrder(second.id), /cancelled/);
+    const spare = await O.createOrder(details, { status: "quoted" });
+    await O.moveOrder(spare.id, "cancelled", "", "x"); await O.deleteOrder(spare.id);
+    await assert.rejects(O.findOrder(spare.id), /no longer exists/);
+  });
+  await check("products managed in the admin panel replace the shipped list, and hidden ones leave the website", async () => {
+    const C = await import("../src/lib/catalog");
+    await S.writeSetting("business:leather", { ...(await S.getFacts("leather")), products: { "card-holder": { moq: 250, price: "USD 4 per piece" } } });
+    const shipped = await C.getProducts("leather");
+    assert.equal(shipped.length, businesses.leather.products.length);
+    assert.equal(shipped.find((p) => p.id === "card-holder")!.moq, 250);
+    const rows = await C.adminProducts("leather");
+    assert.equal((await C.adminProducts("leather")).length, rows.length, "opening the page again added products twice");
+    const card = rows.find((r) => r.key === "card-holder")!;
+    assert.equal(card.moq, 250); assert.equal(card.price, "USD 4 per piece");
+    await d.db.update(d.products).set({ visible: false }).where(eq(d.products.id, card.id));
+    assert.ok(!(await C.getProducts("leather")).some((p) => p.id === "card-holder"));
+    await d.db.delete(d.products).where(eq(d.products.businessId, card.businessId));
+    assert.deepEqual(await C.getProducts("leather"), [], "deleted products came back");
+    assert.equal((await C.getProducts("surgical")).length, businesses.surgical.products.length, "another category changed");
+    const garments = await C.clothingGarments();
+    assert.ok(garments.find((g) => g.id === "tee")!.colors?.length, "built-in colour preview lost");
+  });
   await check("an inbound buyer reply cancels follow-ups", async () => {
     const l = await L.createLead(form({ email: "in@brand-example.com" }));
     await L.logInbound(l.id, "email", "Re", "Sounds good");
@@ -157,7 +216,8 @@ async function check(name: string, fn: () => Promise<void>) {
     const [item] = await d.db.insert(d.contentItems).values({ businessId: bId, kind: "social_post", platform: "facebook", title: "Post", body: "Hello" }).returning();
     const [acc] = await d.db.insert(d.socialAccounts).values({ businessId: bId, platform: "facebook", accountName: "Test page", externalId: "123", accessTokenEncrypted: encrypt("token") }).returning();
     await d.db.insert(d.socialPosts).values({ contentItemId: item.id, socialAccountId: acc.id, scheduledAt: new Date() });
-    const graph = () => sent.filter((s) => s.url.includes("graph.facebook")).length;
+    // The read that fetches the Page token is not a post.
+    const graph = () => sent.filter((s) => s.url.includes("graph.facebook") && !s.url.includes("fields=access_token")).length;
     await Social.publishDuePosts();
     assert.equal(graph(), 0, "a draft was published");
     await d.db.update(d.contentItems).set({ status: "scheduled", approvedAt: new Date() }).where(eq(d.contentItems.id, item.id));
@@ -204,6 +264,9 @@ async function check(name: string, fn: () => Promise<void>) {
     assert.ok(findClaims("CE marked scissors, ISO 13485 certified").length >= 2);
     assert.deepEqual(findClaims("ISO 9001", ["ISO"]), []);
   });
+
+  await socialChecks(check, sent, (h) => { platform = h; });
+  await seoChecks(check);
 
   console.log(`\n${passed} passed, ${failed} failed`);
   await d.closeDb();

@@ -1,16 +1,35 @@
 import { to } from "@/config/businesses";
 import Link from "next/link";
-import { loadSite, meta, type SiteParams } from "@/lib/site-page";
-import { allPosts } from "@/lib/content";
+import { loadSite, type SiteParams } from "@/lib/site-page";
+import { seoMeta } from "@/lib/seo/meta";
+import SeoExtras from "@/components/seo/SeoExtras";
+import LeatherPage from "@/components/sites/leather/Page";
+import { BlogView } from "@/components/sites/leather/Inner";
+import SurgicalPage from "@/components/sites/surgical/Page";
+import * as Surgical from "@/components/sites/surgical/Inner";
+import { sitePosts as allPosts } from "@/lib/seo/blog";
 import { PageHero } from "@/components/sites/Blocks";
 
 export async function generateMetadata({ params }: SiteParams) {
-  const { b } = await loadSite(params);
-  return meta("Blog", `Buyer guides from ${b.name}.`, "/blog");
+  return seoMeta(`/${(await loadSite(params)).slug}/blog`);
 }
 export default async function Blog({ params }: SiteParams) {
   const { slug } = await loadSite(params);
   const posts = await allPosts(slug);
+  if (slug === "leather")
+    return (
+      <LeatherPage>
+        <BlogView posts={posts} />
+        <SeoExtras path={`/${slug}/blog`} />
+      </LeatherPage>
+    );
+  if (slug === "surgical")
+    return (
+      <SurgicalPage>
+        <Surgical.BlogView posts={posts} />
+        <SeoExtras path={`/${slug}/blog`} />
+      </SurgicalPage>
+    );
   return (
     <>
       <PageHero eyebrow="Blog" title="Buyer guides" />
@@ -21,6 +40,7 @@ export default async function Blog({ params }: SiteParams) {
           )}
         </div>
       </section>
+      <SeoExtras path={`/${slug}/blog`} />
     </>
   );
 }

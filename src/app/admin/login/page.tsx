@@ -1,21 +1,24 @@
-"use client";
-import { useActionState, useState } from "react";
+import { safeNext } from "@/lib/auth";
+import SignInScreen, { type Showcase } from "@/components/admin/SignInScreen";
 import { login } from "../actions/auth";
 
-export default function LoginPage() {
-  const [state, action, pending] = useActionState(login, null);
-  const [email, setEmail] = useState("");
-  return (
-    <main id="main" className="a-login">
-      <form action={action} className="a-card a-form">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo-musab-light.png" alt="Musab Industries" width={121} height={70} />
-        <h1>Admin sign in</h1>
-        <label>Email<input name="email" type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        <label>Password<input name="password" type="password" required autoComplete="current-password" /></label>
-        {state?.error && <p className="a-flash bad" role="alert">{state.error}</p>}
-        <button className="a-btn" disabled={pending}>{pending ? "Checking…" : "Sign in"}</button>
-      </form>
-    </main>
-  );
+export const metadata = { title: "Sign in" };
+
+// The admin panel and social automation share this address; only the words and the example picture differ.
+const ADMIN: Showcase = {
+  account: "admin dashboard",
+  lede: "Leads, quotes and replies for clothing, leather and surgical, in one place.",
+  chart: "Leads report", series: ["Won", "All leads"],
+  ring: "Categories", parts: ["Clothing", "Leather", "Surgical"], shares: [44, 31, 25],
+};
+const AUTOMATION: Showcase = {
+  account: "social automation",
+  lede: "Write, schedule and publish posts for Facebook, Instagram, LinkedIn and Google Business Profile.",
+  chart: "Posts report", series: ["Published", "Scheduled"],
+  ring: "Platforms", parts: ["Facebook", "Instagram", "LinkedIn", "Google"], shares: [31, 29, 22, 18],
+};
+
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const next = safeNext((await searchParams).next);
+  return <SignInScreen show={next.startsWith("/automation") ? AUTOMATION : ADMIN} next={next} signIn={login} />;
 }

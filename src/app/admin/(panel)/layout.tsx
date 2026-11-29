@@ -1,18 +1,24 @@
+import { eq, sql } from "drizzle-orm";
+import { db, leads } from "@/db";
 import { requireUser } from "@/lib/auth";
-import { logout } from "../actions/auth";
-import Nav from "@/components/admin/Nav";
+import Shell from "@/components/admin/Shell";
 
 export default async function Panel({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
+  const [fresh] = await db.select({ n: sql<number>`count(*)::int` }).from(leads).where(eq(leads.status, "new"));
   return (
-    <div className="a-shell">
-      <aside className="a-side">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo-musab-light.png" alt="Musab Industries" width={95} height={55} />
-        <Nav owner={user.role === "owner"} />
-        <form action={logout}><p>{user.email}</p><button className="a-btn ghost">Sign out</button></form>
-      </aside>
-      <main id="main" className="a-main">{children}</main>
-    </div>
+    <Shell user={user} area="admin" search
+      alert={{ href: "/admin/leads?status=new", count: fresh.n, label: fresh.n === 1 ? "1 new lead" : `${fresh.n} new leads` }}
+      top={[
+        { href: "/admin", label: "Dashboard", exact: true }, { href: "/admin/leads", label: "Leads", also: ["/admin/pipeline"] }, { href: "/admin/orders", label: "Orders" },
+        { href: "/admin/products", label: "Products" }, { href: "/admin/customers", label: "Customers" },
+      ]}
+      rail={[
+        { href: "/admin", label: "Dashboard", icon: "home", exact: true }, { href: "/admin/leads/new", label: "Add lead", icon: "addperson", exact: true },
+        { href: "/admin/orders/new", label: "New order", icon: "box", exact: true }, { href: "/admin/leads?hot=1", label: "Hot leads", icon: "flame", exact: true },
+        { href: "/", label: "View the website", icon: "globe", exact: true },
+      ]}>
+      {children}
+    </Shell>
   );
 }

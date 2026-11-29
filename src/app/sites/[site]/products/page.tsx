@@ -1,14 +1,33 @@
 import { to } from "@/config/businesses";
 import Link from "next/link";
-import { loadSite, meta, type SiteParams } from "@/lib/site-page";
+import { loadSite, type SiteParams } from "@/lib/site-page";
+import { seoMeta } from "@/lib/seo/meta";
+import SeoExtras from "@/components/seo/SeoExtras";
+import LeatherPage from "@/components/sites/leather/Page";
+import { ProductsPage } from "@/components/sites/leather/Inner";
+import SurgicalPage from "@/components/sites/surgical/Page";
+import * as Surgical from "@/components/sites/surgical/Inner";
 import { PageHero, ProductGrid } from "@/components/sites/Blocks";
 
 export async function generateMetadata({ params }: SiteParams) {
-  const { b } = await loadSite(params);
-  return meta("Products", `${b.products.map((p) => p.name).join(", ")}. Made to order in Sialkot, Pakistan.`, "/products");
+  return seoMeta(`/${(await loadSite(params)).slug}/products`);
 }
 export default async function Products({ params }: SiteParams) {
   const { slug, b, facts } = await loadSite(params);
+  if (slug === "leather")
+    return (
+      <LeatherPage>
+        <ProductsPage b={b} facts={facts} />
+        <SeoExtras path={`/${slug}/products`} />
+      </LeatherPage>
+    );
+  if (slug === "surgical")
+    return (
+      <SurgicalPage>
+        <Surgical.ProductsPage b={b} facts={facts} />
+        <SeoExtras path={`/${slug}/products`} />
+      </SurgicalPage>
+    );
   return (
     <>
       <PageHero eyebrow="Products" title={`${b.trade} made to order`} lede={`${b.products.length} products. Minimum ${facts.moq} pieces unless stated otherwise.`} />
@@ -20,6 +39,7 @@ export default async function Products({ params }: SiteParams) {
           </div>
         </section>
       ))}
+      <SeoExtras path={`/${slug}/products`} />
     </>
   );
 }

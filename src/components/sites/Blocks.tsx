@@ -1,8 +1,10 @@
 import { to, siteUrl } from "@/config/businesses";
 import Link from "next/link";
-import type { Business, CatalogProduct, Slug } from "@/config/businesses";
+import type { Business, Slug } from "@/config/businesses";
+import type { SiteProduct } from "@/lib/catalog";
 import type { Facts } from "@/lib/settings";
-import { productMoq, jsonLd } from "@/lib/site-page";
+import { productMoq } from "@/lib/site-page";
+import { BuiltIn } from "@/components/seo/SeoExtras";
 import QuoteForm from "@/components/QuoteForm";
 import ProductArt from "./ProductArt";
 
@@ -19,7 +21,7 @@ export function PageHero({ eyebrow, title, lede, children }: { eyebrow: string; 
   );
 }
 
-export function ProductGrid({ slug, facts, products }: { slug: Slug; facts: Facts; products: CatalogProduct[] }) {
+export function ProductGrid({ slug, facts, products }: { slug: Slug; facts: Facts; products: SiteProduct[] }) {
   return (
     <ul className="s-grid">
       {products.map((p) => (
@@ -38,12 +40,12 @@ export function Steps({ b }: { b: Business }) {
   return <ol className="s-steps">{b.process.map((s, i) => <li key={s.title}><i>{i + 1}</i><div><b>{s.title}</b><p>{s.text}</p></div></li>)}</ol>;
 }
 
-export function Crumbs({ items, slug }: { items: [string, string][]; slug: Slug }) {
+export function Crumbs({ items, slug, path }: { items: [string, string][]; slug: Slug; path: string }) {
   const ld = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: `${siteUrl(slug)}${path === "/" ? "" : path}` })) };
   return (
     <nav className="s-crumbs" aria-label="Breadcrumb">
-      {items.map(([name, path], i) => (i < items.length - 1 ? <Link key={path} href={to(slug, path)}>{name}</Link> : <span key={path} aria-current="page">{name}</span>))}
-      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ld)} />
+      {items.map(([name, to_], i) => (i < items.length - 1 ? <Link key={to_} href={to(slug, to_)}>{name}</Link> : <span key={to_} aria-current="page">{name}</span>))}
+      <BuiltIn path={path} id="breadcrumbs" data={ld} />
     </nav>
   );
 }

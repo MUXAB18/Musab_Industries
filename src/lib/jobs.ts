@@ -1,7 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { db, jobRuns } from "@/db";
 import { processDueJobs, markStale } from "./followups";
-import { publishDuePosts, publishDueContent, collectMetrics } from "./social";
+import { publishDuePosts, publishDueContent, collectMetrics, checkTokens } from "./social";
+import { draftFromArticles, generateRepeats } from "./social-schedule";
+import { beat } from "./social-settings";
 import { syncSearchConsole, gscConfigured } from "./gsc";
 import { sendWeeklyReport } from "./report";
 import { errText, log } from "./log";
@@ -27,14 +29,19 @@ export async function runDueWork(now = new Date()) {
   const tasks: [string, () => Promise<unknown>][] = [
     ["followups", () => processDueJobs()],
     ["content", () => publishDueContent()],
+    ["article-drafts", () => draftFromArticles()],
+    ["repeats", () => generateRepeats()],
     ["social", () => publishDuePosts()],
+    ["tokens", () => (now.getUTCHours() >= 3 ? once("tokens", day, checkTokens) : Promise.resolve("later"))],
     ["stale", () => once("stale", day, markStale)],
-    ["metrics", () => (now.getUTCHours() >= 2 ? once("metrics", day, collectMetrics) : Promise.resolve("later"))],
+    ["metrics", () => once("metrics", now.toISOString().slice(0, 13), () => collectMetrics())],
     ["search-console", () => (gscConfigured() && now.getUTCHours() >= 3 ? once("gsc", day, async () => { const r = await syncSearchConsole(); if (!r.ok) throw new Error(r.message); return r.message; }) : Promise.resolve("skipped"))],
     // Mondays from 03:00 UTC (08:00 in Pakistan).
     ["weekly-report", () => (now.getUTCDay() === 1 && now.getUTCHours() >= 3 ? once("report", isoWeek(now), sendWeeklyReport) : Promise.resolve("not due"))],
   ];
   const out: Record<string, unknown> = {};
+  // Lets the automation pages warn when nothing is running the schedule.
+  await beat().catch((e) => log("warn", "scheduler", errText(e)));
   for (const [name, task] of tasks) {
     try { out[name] = await task(); }
     catch (e) { out[name] = `error: ${errText(e)}`; await log("error", name, errText(e)); }

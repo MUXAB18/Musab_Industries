@@ -2,21 +2,26 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { businessFromPath, type Slug } from "@/config/businesses";
+import { conversion, loadTags, type Custom, type Trackers } from "@/components/seo/load-tags";
 
 declare global { interface Window { dataLayer?: Record<string, unknown>[] } }
-export const track = (event: string, data: Record<string, unknown> = {}) => { (window.dataLayer ??= []).push({ event, ...data }); };
+export const track = (event: string, data: Record<string, unknown> = {}) => {
+  (window.dataLayer ??= []).push({ event, ...data });
+  window.dispatchEvent(new CustomEvent("mci:track", { detail: event }));
+};
 
 const CONSENT = "mci_consent";
 export const UTM_KEY = "mci_touch";
 
-/** First-touch source, consent banner, Google Tag Manager and click events. */
+/** First-touch source, consent banner, Google Tag Manager, the SEO panel's tags and click events. */
 export type Area = Slug | "group";
 const areaHere = (): Area => businessFromPath(window.location.host, window.location.pathname) ?? "group";
 
-export default function Tracking({ gtm }: { gtm: Record<Area, string> }) {
+export default function Tracking({ gtm, trackers, custom }: { gtm: Record<Area, string>; trackers: Trackers; custom: Custom }) {
   const path = usePathname();
-  const quiet = path.startsWith("/admin") || path.startsWith("/unsubscribe");
+  const quiet = path.startsWith("/admin") || path.startsWith("/automation") || path.startsWith("/seopanel") || path.startsWith("/unsubscribe");
   const [ask, setAsk] = useState(false);
+  const anything = Object.values(trackers).some(Boolean) || !!custom.head || !!custom.body;
 
   useEffect(() => {
     if (quiet) return;
@@ -33,18 +38,23 @@ export default function Tracking({ gtm }: { gtm: Record<Area, string> }) {
       else if (/(wa\.me|api\.whatsapp\.com)/.test(href)) track("whatsapp_click", { business: areaHere() });
     };
     document.addEventListener("click", click);
+    const sent = (e: Event) => { if ((e as CustomEvent).detail === "quote_submit") conversion(trackers); };
+    window.addEventListener("mci:track", sent);
     let choice: string | null = null;
     try { choice = localStorage.getItem(CONSENT); } catch { /* storage blocked */ }
     const area = areaHere();
-    if (gtm[area]) { if (choice === "yes") loadGtm(gtm[area], area); else if (!choice) setAsk(true); }
-    return () => document.removeEventListener("click", click);
-  }, [quiet, gtm]);
+    if (gtm[area] || anything) {
+      if (choice === "yes") { if (gtm[area]) loadGtm(gtm[area], area); loadTags(trackers, custom); }
+      else if (!choice) setAsk(true);
+    }
+    return () => { document.removeEventListener("click", click); window.removeEventListener("mci:track", sent); };
+  }, [quiet, gtm, trackers, custom, anything]);
 
   const answer = (yes: boolean) => {
     try { localStorage.setItem(CONSENT, yes ? "yes" : "no"); } catch { /* storage blocked */ }
     setAsk(false);
     const area = areaHere();
-    if (yes) loadGtm(gtm[area], area);
+    if (yes) { loadGtm(gtm[area], area); loadTags(trackers, custom); }
   };
   if (quiet || !ask) return null;
   return (

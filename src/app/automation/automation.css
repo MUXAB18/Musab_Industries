@@ -1,0 +1,144 @@
+/* Social automation: extends the admin panel (admin.css). Same white cards, ink and gold. */
+.admin-root ::selection { background: #f0dcbd; color: #111; }
+.admin-root input, .admin-root textarea { caret-color: #7a5527; }
+.admin-root :focus-visible { outline: 2px solid #7a5527; outline-offset: 2px; }
+.admin-root table, .admin-root time, .au-figures dd, .au-numbers dd, .au-preview em { font-variant-numeric: tabular-nums; }
+.admin-root h1, .admin-root h2, .admin-root h3 { text-wrap: balance; }
+
+/* Status names here are written as sentences, not Title Case. */
+.admin-root.au-root .a-badge, .admin-root.au-root .a-tabs a { text-transform: none; }
+.s-review, .s-ready_to_copy, .s-publishing { background: #fbeccd; color: #6f4a0c; }
+.s-scheduled { background: #e1e9f5; color: #1d3f72; }
+.s-approved { background: #d9efdc; color: #17572a; }
+.s-cancelled, .s-paused, .s-ended, .s-disabled { background: #eceef0; color: #4a4843; }
+
+.au-actions-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.au-bar { display: flex; flex-wrap: wrap; gap: 10px 20px; justify-content: space-between; align-items: center; }
+.au-grow { flex: 1 1 260px !important; min-width: 0; }
+.admin-root.au-root input[type=file] { width: 100%; min-width: 0; }
+.a-flash a { font-weight: 600; text-underline-offset: 3px; }
+
+/* Lists of posts */
+.au-list { list-style: none; display: grid; }
+.au-delivery { display: grid; gap: 8px; padding: 14px 0; border-top: 1px solid var(--line); min-width: 0; }
+.au-delivery:first-child { border-top: 0; padding-top: 0; }
+.au-delivery:last-child { padding-bottom: 0; }
+.au-delivery details > * + * { margin-top: 10px; }
+.au-line { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: flex-start; }
+.au-line time { flex: 0 0 150px; font-weight: 600; font-size: .86rem; padding-top: 1px; }
+.au-line > div { flex: 1 1 220px; display: grid; min-width: 0; overflow-wrap: anywhere; }
+.au-title { font-weight: 700; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.au-note { font-size: .86rem; color: #6f4a0c; overflow-wrap: anywhere; }
+.au-note.bad { color: #8d2315; }
+.au-actions { align-items: center; }
+.au-day { display: grid; gap: 12px; }
+.au-day + .au-day { border-top: 2px solid var(--ink); padding-top: 16px; margin-top: 4px; }
+.au-numbers { display: flex; flex-wrap: wrap; gap: 8px; }
+.au-numbers div { display: flex; flex-direction: column; min-width: 96px; padding: 8px 16px; border-radius: 14px; background: var(--soft); }
+.au-numbers dt { color: var(--muted); font-size: .76rem; }
+.au-numbers dd { font-size: 1.2rem; font-weight: 700; }
+.au-thumbs { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.au-thumbs img { width: 84px; height: 84px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+.au-activity { list-style: none; display: grid; gap: 10px; font-size: .86rem; }
+.au-activity li { display: grid; grid-template-columns: minmax(0, 1fr); }
+.au-activity time { color: var(--muted); }
+.au-activity span { overflow-wrap: anywhere; }
+.au-activity li.warn span, .au-activity li.error span { color: #8d2315; }
+.au-activity em { color: var(--muted); font-style: normal; font-size: .8rem; }
+.au-cell { display: flex; gap: 10px; align-items: flex-start; min-width: 220px; }
+.au-cell img { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; flex: 0 0 auto; }
+.au-clip { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 46ch; }
+
+/* Checkbox groups */
+.admin-root fieldset.au-checks { display: grid; gap: 4px; min-width: 0; }
+.admin-root fieldset.au-checks label.a-check { overflow-wrap: anywhere; flex: 1; }
+.admin-root fieldset.au-days { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.admin-root fieldset legend { font-size: .82rem; color: var(--muted); font-weight: 500; padding: 0 4px; }
+.admin-root fieldset.au-scrollbox { max-height: 240px; overflow-y: auto; }
+.admin-root input[type=radio] { width: 17px; height: 17px; min-height: 0; padding: 0; accent-color: #111; }
+
+/* Composer */
+.au-compose { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 18px; align-items: start; }
+.au-fields { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.au-side { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 14px; max-height: calc(100svh - 32px); min-width: 0; }
+.au-side > .a-card { overflow-y: auto; min-height: 0; }
+.au-submit { display: flex; flex-wrap: wrap; gap: 8px; }
+.au-submit .a-flash { flex: 1 0 100%; }
+.au-edit > .au-compose { margin-top: 16px; }
+.au-edit .au-fields > .a-card { padding: 16px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+.a-tabs button { font: inherit; font-size: .86rem; font-weight: 500; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+.a-tabs button[aria-selected="true"] { background: #111; border-color: #111; color: #fff; }
+.au-compose textarea { width: 100%; }
+.au-chosen, .au-library { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+.au-chosen img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+.au-chosen div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; font-size: .78rem; color: var(--muted); }
+.au-chosen button { font: inherit; background: none; border: 0; padding: 4px 0; color: var(--ink); text-decoration: underline; cursor: pointer; }
+.au-library { margin-top: 12px; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); max-height: 300px; overflow-y: auto; padding: 3px; }
+.au-library button { display: block; width: 100%; padding: 0; border: 0; background: none; border-radius: 8px; cursor: pointer; }
+.au-library button[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 0; }
+.au-library img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+.au-preview { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.au-preview header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.au-preview header em { margin-left: auto; font-style: normal; font-size: .78rem; color: var(--muted); }
+.au-preview header em.bad { color: #8d2315; font-weight: 700; }
+.au-preview > p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; }
+.au-frame { position: relative; }
+.au-frame img { width: 100%; max-height: 300px; object-fit: contain; background: var(--soft); border-radius: 8px; }
+.au-frame span { position: absolute; right: 8px; bottom: 8px; background: #111; color: #fff; border-radius: 999px; padding: 2px 10px; font-size: .76rem; font-weight: 600; }
+.au-issues { list-style: none; display: grid; gap: 4px; color: #8d2315; font-size: .84rem; }
+
+/* Calendar */
+.au-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+.au-weekday { background: var(--soft); padding: 8px 10px; font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.au-date { background: #fff; min-height: 118px; padding: 6px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.au-date.outside { background: var(--soft); }
+.au-date.today { background: #fdf5e6; }
+.au-date header { display: flex; justify-content: space-between; align-items: center; font-size: .84rem; }
+.au-date header b span { display: none; }
+.au-date.today header b { background: #111; color: #fff; border-radius: 999px; padding: 0 8px; }
+.admin-root .au-date header a { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; text-decoration: none; color: var(--muted); font-size: 1.1rem; line-height: 1; }
+.admin-root .au-date header a:hover { background: #eceef0; color: var(--ink); }
+.au-date ul { list-style: none; display: grid; gap: 4px; max-height: 190px; overflow-y: auto; }
+.admin-root .au-date li a { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 5px; border-radius: 6px; padding: 4px 6px; text-decoration: none; font-size: .76rem; line-height: 1.35; background: #eceef0; }
+.admin-root .au-date li a:hover { filter: brightness(.96); }
+.au-date li time { font-weight: 700; }
+.au-date li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.au-date li em { grid-column: 1 / -1; font-style: normal; font-size: .68rem; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-root .au-date li a.s-scheduled { background: #e1e9f5; color: #1d3f72; }
+.admin-root .au-date li a.s-published { background: #d9efdc; color: #17572a; }
+.admin-root .au-date li a.s-failed { background: #fbdcd6; color: #8d2315; }
+.admin-root .au-date li a.s-ready_to_copy, .admin-root .au-date li a.s-publishing { background: #fbeccd; color: #6f4a0c; }
+.admin-root .au-date li a.s-review { background: transparent; border: 1px dashed #a88a55; color: #6f4a0c; }
+
+/* Posting times, pictures, figures */
+.au-slots { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
+.au-slots ul { list-style: none; display: grid; gap: 6px; }
+.au-slots li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.au-slots li > span { width: 96px; font-size: .86rem; }
+.admin-root .au-chip { font: inherit; font-size: .8rem; font-weight: 600; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+.admin-root .au-chip:hover { border-color: #8d2315; color: #8d2315; }
+.au-media { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 18px; }
+.au-media li { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.au-media img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+.au-media b { font-size: .86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.au-media form { margin-top: auto; }
+.au-figures { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 24px; }
+.au-figures div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.au-figures dt { font-size: .84rem; color: var(--muted); }
+.au-figures dd { font-weight: 700; font-size: 1.15rem; }
+
+@media (max-width: 1100px) {
+  .au-compose { grid-template-columns: minmax(0, 1fr); }
+  .au-side { position: static; max-height: none; }
+}
+@media (max-width: 900px) {
+  /* The month becomes a list of the days that have something on them. */
+  .au-calendar { grid-template-columns: minmax(0, 1fr); }
+  .au-weekday, .au-date.empty:not(.today), .au-date.outside { display: none; }
+  .au-date { min-height: 0; padding: 10px 12px; }
+  .au-date header b span { display: inline; font-weight: 500; color: var(--muted); }
+  .au-date.today header b span { color: #fff; }
+  .au-date ul { max-height: none; }
+  .admin-root .au-date li a { font-size: .86rem; padding: 7px 9px; }
+  .au-line time { flex-basis: 100%; }
+}

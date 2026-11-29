@@ -1,3 +1,5 @@
+import { seoMeta } from "@/lib/seo/meta";
+import SeoExtras from "@/components/seo/SeoExtras";
 import { to } from "@/config/businesses";
 import type { Metadata } from "next";
 import Header from "@/components/Header";
@@ -8,11 +10,7 @@ import FabricStudio from "@/components/FabricStudio";
 import { fabrics, site } from "@/config/site";
 import { pairings } from "@/content/fabrics";
 
-export const metadata: Metadata = {
-  title: "Fabrics",
-  description: "Jersey, piqué, French terry, fleece, rib, poly mesh, twill, denim and ripstop. Compare weight, breathability, warmth and decoration options before you order.",
-  alternates: { canonical: "/fabrics" },
-};
+export const generateMetadata = () => seoMeta("/clothing/fabrics");
 const D = (s: string) => ({ "--d": s }) as React.CSSProperties;
 
 export default function Fabrics() {
@@ -73,6 +71,7 @@ export default function Fabrics() {
             </a>
           </Reveal>
         </section>
+        <SeoExtras path="/clothing/fabrics" />
       </main>
       <SiteFooter />
     </>

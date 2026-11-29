@@ -27,10 +27,13 @@ export async function currentUser() {
   if (!u || !safeEqual(mac, sign(`session:${u.id}:${exp}:${u.passwordHash}`))) return null;
   return { id: u.id, email: u.email, role: u.role };
 }
-/** Use at the top of every admin page and server action. */
-export async function requireUser(role?: "owner") {
+/** Where sign-in may send someone afterwards: pages of this admin only, never another site. */
+export const safeNext = (v: unknown) => (typeof v === "string" && /^\/(admin|automation)(\/[a-z0-9/-]*)?$/.test(v) ? v : "/admin");
+
+/** Use at the top of every admin page and server action. `next` brings the person back after signing in. */
+export async function requireUser(role?: "owner", next?: string) {
   const u = await currentUser();
-  if (!u) redirect("/admin/login");
+  if (!u) redirect(next ? `/admin/login?next=${encodeURIComponent(next)}` : "/admin/login");
   if (role === "owner" && u.role !== "owner") redirect("/admin?denied=1");
   return u;
 }

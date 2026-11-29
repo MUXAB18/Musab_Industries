@@ -1,3 +1,5 @@
+import { seoMeta } from "@/lib/seo/meta";
+import SeoExtras from "@/components/seo/SeoExtras";
 import { to } from "@/config/businesses";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -10,7 +12,7 @@ import { getFacts } from "@/lib/settings";
 
 const GARMENTS = ["T-shirts", "Hoodies", "Denim", "Jackets", "Blazers", "Medical scrubs", "Work jackets", "Jerseys", "Team wear", "Activewear", "Track suits", "Shorts"];
 
-export const metadata: Metadata = { title: "About us", description: "Musab Industries makes streetwear, uniforms, sportswear and private label garments from sample to shipped cartons.", alternates: { canonical: "/about" } };
+export const generateMetadata = () => seoMeta("/clothing/about");
 
 export default async function About() {
   const f = await getFacts("clothing");
@@ -81,6 +83,7 @@ export default async function About() {
             <Link href={to("clothing", "/#quote")} className="pquote">Request a quote<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></Link>
           </div>
         </section>
+        <SeoExtras path="/clothing/about" />
       </main>
       <SiteFooter />
     </>

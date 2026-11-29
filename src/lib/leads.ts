@@ -1,9 +1,11 @@
 import { and, eq, inArray, like, sql } from "drizzle-orm";
-import { db, businesses as businessRows, leads, interactions, orders, followupJobs } from "@/db";
+import { db, businesses as businessRows, leads, interactions, followupJobs } from "@/db";
 import { businesses, type Slug } from "@/config/businesses";
 import { getFacts, getScoring } from "./settings";
 import { scoreLead, sourceFrom } from "./scoring";
 import { sendEmail } from "./email";
+import { orderFromLead } from "./orders";
+import { money } from "./order-status";
 import { render, defaultTemplates, FOLLOWUP_DAYS } from "./templates";
 import type { QuoteInput } from "./forms";
 
@@ -32,7 +34,11 @@ export async function cancelFollowups(leadId: number, why: string) {
 }
 
 export type LeadInput = Partial<Omit<QuoteInput, "business" | "name" | "email" | "details">> &
-  Pick<QuoteInput, "business" | "name" | "email" | "details"> & { source?: string; origin?: string };
+  Pick<QuoteInput, "business" | "name" | "email" | "details"> & {
+    source?: string; origin?: string;
+    /** Typed in by the team: nothing is emailed to the buyer and no hot alert goes out. */
+    quiet?: boolean;
+  };
 
 /** Save, score, log and queue everything for a new lead. Sending happens in the job runner. */
 export async function createLead(input: LeadInput, files?: { dir: string; names: string[] }) {
@@ -52,7 +58,7 @@ export async function createLead(input: LeadInput, files?: { dir: string; names:
     await tx.insert(interactions).values({ leadId: lead.id, channel: "system", direction: "internal", subject: `Scored ${s.score}${s.isHot ? " (hot)" : ""}`, body: s.reasons.join("\n") });
     const [blocked] = await tx.select({ id: leads.id }).from(leads).where(and(eq(leads.email, lead.email), sql`${leads.unsubscribedAt} is not null`, sql`${leads.email} <> ''`)).limit(1);
     const now = Date.now();
-    const jobs = [
+    const jobs = input.quiet ? [] : [
       ...(lead.email ? [{ leadId: lead.id, templateKey: "auto_reply", runAt: new Date(now) }] : []),
       ...(s.isHot ? [{ leadId: lead.id, templateKey: "hot_alert", runAt: new Date(now) }] : []),
       ...(blocked || !lead.email ? [] : FOLLOWUP_DAYS.map((d) => ({ leadId: lead.id, templateKey: `followup_${d}`, runAt: new Date(now + d * 86_400_000) }))),
@@ -78,10 +84,8 @@ export async function setStatus(leadId: number, status: Status, order?: { amount
     if (status !== "new") await cancelFollowups(leadId, `status changed to ${status}`);
   }
   if (status === "won") {
-    const total = order?.amount ?? (lead.quantity && lead.targetPrice ? lead.quantity * Number(lead.targetPrice) : null);
-    const [made] = await db.insert(orders).values({ leadId, totalAmount: total?.toString() ?? null, currency: order?.currency || "USD", status: "confirmed" })
-      .onConflictDoNothing({ target: orders.leadId }).returning();
-    if (made) await addNote(leadId, "system", "internal", "Order created", total ? `${total} ${made.currency}` : "Amount not set yet");
+    const made = await orderFromLead(leadId, order);
+    if (made) await addNote(leadId, "system", "internal", "Order created", made.totalAmount ? money(made.totalAmount, made.currency) : "Amount not set yet");
   }
 }
 

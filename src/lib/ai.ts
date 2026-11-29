@@ -1,13 +1,14 @@
+import { getProducts } from "./catalog";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { businesses, GROUP_NAME, type Slug } from "@/config/businesses";
 
 export const aiConfigured = () => !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
 
-const brief = (slug: Slug) => {
+const brief = async (slug: Slug) => {
   const b = businesses[slug];
   return `You write for ${b.name} (part of ${GROUP_NAME}), a manufacturer and exporter in Sialkot, Pakistan. It makes ${b.madeWhat}. Buyers are businesses: brands, retailers, clinics and distributors in Europe.
-Products: ${b.products.map((p) => p.name).join(", ")}.
+Products: ${(await getProducts(slug)).map((p) => p.name).join(", ")}.
 Tone: premium, clean, industrial, trustworthy. Plain English, short sentences, no hype and no emoji.
 Only state facts given here or in the request. Never invent certifications, CE marking, standards, medical claims, years in business, client names, capacity figures, prices or delivery dates. A person reviews every draft before it is used.`;
 };
@@ -23,7 +24,7 @@ async function draft<T extends z.ZodRawShape>(slug: Slug, task: string, shape: T
       max_tokens: 16000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      system: brief(slug),
+      system: await brief(slug),
       messages: [{ role: "user", content: task }],
       output_config: {
         effort: "medium",

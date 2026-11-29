@@ -1,59 +1,89 @@
 import Link from "next/link";
-import { and, desc, eq, gte, ilike, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db, leads, businesses } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { STATUSES, STATUS_LABELS } from "@/lib/leads";
-import { SLUGS, businesses as config } from "@/config/businesses";
+import { categoryName, pickCategory } from "@/lib/categories";
+import { inCategory, inStage, leadFilters, queryString, type LeadQuery } from "@/lib/lead-query";
+import { bulkStatus } from "../../actions/leads";
+import CategoryTabs from "@/components/admin/CategoryTabs";
+import LeadViews from "@/components/admin/LeadViews";
+import Icon from "@/components/admin/icons";
+import Submit from "@/components/admin/Submit";
 import { Badge, Flash, Title, fmt } from "@/components/admin/ui";
 
-type Q = { business?: string; country?: string; status?: string; score?: string; hot?: string; q?: string; page?: string; msg?: string; error?: string };
 const SIZE = 50;
 
-export default async function Leads({ searchParams }: { searchParams: Promise<Q> }) {
+export default async function Leads({ searchParams }: { searchParams: Promise<LeadQuery> }) {
   await requireUser();
-  const q = await searchParams;
-  const where: SQL[] = [];
-  if (q.business) where.push(eq(businesses.slug, q.business));
-  if (q.country) where.push(eq(leads.country, q.country));
-  if (q.status) where.push(eq(leads.status, q.status));
-  if (Number(q.score)) where.push(gte(leads.score, Number(q.score)));
-  if (q.hot) where.push(eq(leads.isHot, true), sql`${leads.status} not in ('won','lost')`);
-  if (q.q) { const like = `%${q.q.replace(/[%_\\]/g, "\\$&")}%`; where.push(or(ilike(leads.company, like), ilike(leads.contactName, like), ilike(leads.email, like))!); }
+  const raw = await searchParams;
+  const category = pickCategory(raw.business), q = { ...raw, business: category ?? undefined };
+  const filters = leadFilters(q);
   const page = Math.max(1, Number(q.page) || 1);
-  const [rows, countries, [total]] = await Promise.all([
-    db.select({ lead: leads, business: businesses.name }).from(leads).innerJoin(businesses, eq(businesses.id, leads.businessId)).where(and(...where)).orderBy(desc(leads.createdAt)).limit(SIZE).offset((page - 1) * SIZE),
+  const joined = () => db.select({ n: sql<number>`count(*)::int`, slug: businesses.slug, status: leads.status }).from(leads).innerJoin(businesses, eq(businesses.id, leads.businessId));
+  const [rows, countries, grid] = await Promise.all([
+    db.select({ lead: leads, slug: businesses.slug }).from(leads).innerJoin(businesses, eq(businesses.id, leads.businessId))
+      .where(and(...filters, inCategory(q), inStage(q))).orderBy(desc(leads.createdAt), desc(leads.id)).limit(SIZE).offset((page - 1) * SIZE),
     db.selectDistinct({ c: leads.country }).from(leads).where(sql`${leads.country} is not null`).orderBy(leads.country),
-    db.select({ n: sql<number>`count(*)::int` }).from(leads).innerJoin(businesses, eq(businesses.id, leads.businessId)).where(and(...where)),
+    joined().where(and(...filters)).groupBy(businesses.slug, leads.status),
   ]);
-  const link = (p: number) => { const s = new URLSearchParams(Object.entries(q).filter(([k, v]) => v && k !== "page" && k !== "msg" && k !== "error") as [string, string][]); s.set("page", String(p)); return `/admin/leads?${s}`; };
+  const sum = (list: typeof grid) => list.reduce((a, r) => a + r.n, 0);
+  const inView = grid.filter((r) => !category || r.slug === category);
+  const total = sum(inView.filter((r) => !q.status || r.status === q.status));
+  const categoryCounts = Object.fromEntries(grid.map((r) => [r.slug, sum(grid.filter((x) => x.slug === r.slug && (!q.status || x.status === q.status)))]));
+  const link = (change: Record<string, string | undefined>) => `/admin/leads?${queryString(q, { page: undefined, ...change })}`;
+  const here = `/admin/leads?${queryString(q)}`;
+  const more = !!(q.country || q.score || q.hot);
   return (
     <>
-      <Title>Leads ({total.n})</Title>
+      <Title actions={<div className="d-top"><LeadViews current="list" business={category} /><a href={`/admin/leads/export?${queryString(q, { page: undefined })}`} className="a-btn ghost"><Icon name="download" size={18} />Download</a><Link href={`/admin/leads/new${category ? `?business=${category}` : ""}`} className="a-btn"><Icon name="plus" size={18} />Add lead</Link></div>}>{category ? `${categoryName(category)} leads` : "All leads"}</Title>
       <Flash q={q} />
-      <form className="a-card a-filters">
-        <label>Search<input name="q" defaultValue={q.q} placeholder="Company, name or email" /></label>
-        <label>Business<select name="business" defaultValue={q.business ?? ""}><option value="">All</option>{SLUGS.map((s) => <option key={s} value={s}>{config[s].name}</option>)}</select></label>
-        <label>Country<select name="country" defaultValue={q.country ?? ""}><option value="">All</option>{countries.map(({ c }) => <option key={c}>{c}</option>)}</select></label>
-        <label>Status<select name="status" defaultValue={q.status ?? ""}><option value="">All</option>{STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}</select></label>
-        <label>Minimum score<input name="score" type="number" min={0} defaultValue={q.score} /></label>
-        <label className="a-check"><input type="checkbox" name="hot" value="1" defaultChecked={!!q.hot} /> Open hot only</label>
-        <button className="a-btn">Filter</button><Link href="/admin/leads" className="a-btn ghost">Clear</Link>
+      <CategoryTabs path="/admin/leads" current={category} extra={{ status: q.status, q: q.q, country: q.country, score: q.score, hot: q.hot }} counts={categoryCounts} />
+      <nav className="a-tabs small" aria-label="Stage">
+        <Link href={link({ status: undefined })} aria-current={!q.status ? "page" : undefined}>Every stage ({sum(inView)})</Link>
+        {STATUSES.map((s) => <Link key={s} href={link({ status: s })} aria-current={q.status === s ? "page" : undefined}>{STATUS_LABELS[s]} ({sum(inView.filter((r) => r.status === s))})</Link>)}
+      </nav>
+      <form className="a-card a-filters" key={queryString(q)}>
+        {category && <input type="hidden" name="business" value={category} />}
+        {q.status && <input type="hidden" name="status" value={q.status} />}
+        <label className="a-grow">Search<input name="q" type="search" defaultValue={q.q} placeholder="Company, name, email or phone" /></label>
+        <details open={more}><summary>More filters</summary>
+          <div className="a-row">
+            <label>Country<select name="country" defaultValue={q.country ?? ""}><option value="">All</option>{countries.map(({ c }) => <option key={c}>{c}</option>)}</select></label>
+            <label>Minimum score<input name="score" type="number" min={0} defaultValue={q.score} /></label>
+            <label className="a-check"><input type="checkbox" name="hot" value="1" defaultChecked={!!q.hot} /> Open hot leads only</label>
+          </div>
+        </details>
+        <button className="a-btn">Search</button><Link href={category ? `/admin/leads?business=${category}` : "/admin/leads"} className="a-btn ghost">Clear</Link>
       </form>
       <section className="a-card">
-        {rows.length ? <div className="a-scroll"><table><thead><tr><th>Received</th><th>Buyer</th><th>Business</th><th>Request</th><th>Source</th><th>Score</th><th>Status</th></tr></thead><tbody>
-          {rows.map(({ lead, business }) => (
-            <tr key={lead.id}>
-              <td>{fmt(lead.createdAt)}</td>
-              <td><Link href={`/admin/leads/${lead.id}`}>{lead.company || lead.contactName}</Link><br /><span className="a-muted">{[lead.country, lead.freeEmail ? "free email" : ""].filter(Boolean).join(" · ")}</span></td>
-              <td>{business}</td>
-              <td>{lead.productInterest || "-"}<br /><span className="a-muted">{lead.quantity ? `${lead.quantity.toLocaleString("en-GB")} pcs` : ""}</span></td>
-              <td>{lead.source}</td>
-              <td className={lead.isHot ? "a-hot" : ""}>{lead.score}{lead.isHot ? " hot" : ""}</td>
-              <td><Badge status={lead.status} /></td>
-            </tr>
-          ))}
-        </tbody></table></div> : <p className="a-muted">No leads match.</p>}
-        {total.n > SIZE && <div className="a-row">{page > 1 && <Link className="a-btn ghost" href={link(page - 1)}>Newer</Link>}{page * SIZE < total.n && <Link className="a-btn ghost" href={link(page + 1)}>Older</Link>}</div>}
+        {rows.length ? (
+          <form action={bulkStatus} className="a-form">
+            <input type="hidden" name="back" value={here} />
+            <div className="a-scroll"><table>
+              <thead><tr><th><span className="sr">Tick</span></th><th>Buyer</th><th>Category</th><th>Wants</th><th>Received</th><th>Score</th><th>Stage</th></tr></thead>
+              <tbody>{rows.map(({ lead, slug }) => {
+                const name = lead.company || lead.contactName || `Lead ${lead.id}`;
+                return (
+                  <tr key={lead.id}>
+                    <td><input type="checkbox" name="lead" value={lead.id} aria-label={`Tick ${name}`} /></td>
+                    <td><Link href={`/admin/leads/${lead.id}`}>{name}</Link><br /><span className="a-muted">{[lead.contactName !== name ? lead.contactName : "", lead.country, lead.source].filter(Boolean).join(" · ")}</span></td>
+                    <td>{categoryName(slug)}</td>
+                    <td>{lead.productInterest || "-"}<br /><span className="a-muted">{lead.quantity ? `${lead.quantity.toLocaleString("en-GB")} pcs` : ""}</span></td>
+                    <td>{fmt(lead.createdAt)}</td>
+                    <td className={lead.isHot ? "a-hot" : ""}>{lead.score}{lead.isHot ? " hot" : ""}</td>
+                    <td><Badge status={lead.status} /></td>
+                  </tr>
+                );
+              })}</tbody>
+            </table></div>
+            <div className="a-row a-bulk">
+              <label>Move the ticked leads to<select name="status" defaultValue=""><option value="" disabled>Choose a stage</option>{STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}</select></label>
+              <Submit className="a-btn ghost" confirm="Move the ticked leads? Moving to Won creates an order for each.">Move</Submit>
+            </div>
+          </form>
+        ) : <p className="a-muted">No leads here{q.q || more ? " for this search" : " yet"}. Website enquiries appear by themselves. <Link href="/admin/leads/new">Add one by hand</Link>.</p>}
+        {total > SIZE && <div className="a-row">{page > 1 && <Link className="a-btn ghost" href={link({ page: String(page - 1) })}>Newer</Link>}{page * SIZE < total && <Link className="a-btn ghost" href={link({ page: String(page + 1) })}>Older</Link>}</div>}
       </section>
     </>
   );

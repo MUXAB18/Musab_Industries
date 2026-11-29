@@ -33,7 +33,7 @@ export async function writeSetting(key: string, value: object) {
 }
 
 export const defaultFacts = (slug: Slug): Facts => ({
-  ...businesses[slug].defaults, email: site.email, whatsapp: "", hours: site.hours, products: {},
+  ...businesses[slug].defaults, email: site.email, whatsapp: site.whatsapp, hours: site.hours, products: {},
 });
 export const getFacts = (slug: Slug) => read<Facts>(`business:${slug}`, defaultFacts(slug));
 export const getScoring = () => read<Scoring>("scoring", defaultScoring);

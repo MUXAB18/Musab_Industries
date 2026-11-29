@@ -1,3 +1,5 @@
+import { seoMeta } from "@/lib/seo/meta";
+import SeoExtras from "@/components/seo/SeoExtras";
 import { to } from "@/config/businesses";
 import type { Metadata } from "next";
 import Header from "@/components/Header";
@@ -6,18 +8,14 @@ import Reveal from "@/components/Reveal";
 import ProductCatalog from "@/components/ProductCatalog";
 import { decorations } from "@/config/site";
 import { getFacts } from "@/lib/settings";
-import { products } from "@/content/products";
+import { clothingGarments } from "@/lib/catalog";
 
-export const metadata: Metadata = {
-  title: "Products",
-  description: "T-shirts, hoodies, denim and leather jackets, blazers, scrubs, work jackets, jerseys, team wear, track suits and shorts, made to your design by Musab Industries.",
-  alternates: { canonical: "/products" },
-};
+export const generateMetadata = () => seoMeta("/clothing/products");
 
 const D = (s: string) => ({ "--d": s }) as React.CSSProperties;
 
 export default async function Products() {
-  const f = await getFacts("clothing");
+  const [f, products] = await Promise.all([getFacts("clothing"), clothingGarments()]);
   const site = { minOrder: f.moq, sampleDays: f.sampleDays, leadWeeks: f.leadWeeks };
   return (
     <>
@@ -40,7 +38,7 @@ export default async function Products() {
           </Reveal>
         </section>
 
-        <ProductCatalog />
+        <ProductCatalog products={products} />
 
         <section className="prod-deco" aria-labelledby="deco-h">
           <Reveal className="wrap">
@@ -63,6 +61,7 @@ export default async function Products() {
             </a>
           </Reveal>
         </section>
+        <SeoExtras path="/clothing/products" />
       </main>
       <SiteFooter />
     </>

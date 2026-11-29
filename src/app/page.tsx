@@ -1,3 +1,5 @@
+import { seoMeta } from "@/lib/seo/meta";
+import SeoExtras, { BuiltIn } from "@/components/seo/SeoExtras";
 import type { Metadata } from "next";
 import { Anton, Barlow_Condensed } from "next/font/google";
 import Doors, { type Door } from "@/components/hub/Doors";
@@ -10,7 +12,7 @@ const anton = Anton({ weight: "400", subsets: ["latin"], variable: "--font-anton
 
 const condensed = Barlow_Condensed({ weight: "700", subsets: ["latin"], variable: "--font-condensed", display: "swap" });
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export const generateMetadata = (): Promise<Metadata> => seoMeta("/");
 
 const door = (slug: Door["slug"], name: Door["name"], line: string, action: string): Door =>
   ({ slug, name, line, action, href: businesses[slug].domain ? siteUrl(slug) : to(slug) });
@@ -27,6 +29,7 @@ export default function Home() {
     subOrganization: SLUGS.map((s) => ({ "@type": "Organization", name: businesses[s].name, url: siteUrl(s) })),
   };
   return (
+    <>
     <div className={`hub ${anton.variable} ${condensed.variable}`}>
       <Intro />
       <header className="hub-bar">
@@ -36,7 +39,9 @@ export default function Home() {
         <p>Manufacturer and exporter<br />Sialkot, Pakistan</p>
       </header>
       <main id="main" style={{ display: "contents" }}><Doors doors={doors} /></main>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <BuiltIn path="/" id="organization" data={jsonLd} />
     </div>
+    <SeoExtras path="/" />
+    </>
   );
 }

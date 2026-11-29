@@ -10,32 +10,41 @@ import { getVerifiedClaims } from "@/lib/settings";
 import { hashPassword, verifyPassword } from "@/lib/crypto";
 import { sendTelegram } from "@/lib/telegram";
 import { sendWeeklyReport } from "@/lib/report";
-import { businesses, isSlug } from "@/config/businesses";
+import { SLUGS, isSlug } from "@/config/businesses";
+import { categoryName } from "@/lib/categories";
 import { errText } from "@/lib/log";
 import { done, num, str } from "./util";
 
 const BACK = "/admin/settings";
+/** Email, alerts and wording rules are set in the automation panel. */
+const AUTO = "/automation/settings";
 
-export async function saveBusiness(form: FormData) {
+/** Minimum order, timing and price range of one category. */
+export async function saveCategory(form: FormData) {
   await requireUser("owner");
   const slug = str(form, "business");
-  if (!isSlug(slug)) done(BACK, "Unknown business.", true);
+  if (!isSlug(slug)) done(BACK, "Unknown category.", true);
   const moq = num(form, "moq"), sampleDays = num(form, "sampleDays"), priceMin = num(form, "priceMin"), priceMax = num(form, "priceMax");
-  const email = str(form, "email");
   if (!moq || moq < 1 || !sampleDays || sampleDays < 1) done(BACK, "Minimum order and sample days must be above zero.", true);
-  if (!z.string().email().safeParse(email).success) done(BACK, "Enter a valid contact email.", true);
   if ((priceMin == null) !== (priceMax == null) || (priceMin != null && priceMax != null && priceMin > priceMax)) done(BACK, "Enter both price limits (lowest first), or leave both empty.", true);
-  const products: Record<string, { moq?: number; price?: string }> = {};
-  for (const p of businesses[slug].products) {
-    const m = num(form, `moq:${p.id}`), price = str(form, `price:${p.id}`);
-    if (m || price) products[p.id] = { ...(m ? { moq: m } : {}), ...(price ? { price } : {}) };
-  }
-  const next = { ...(await getFacts(slug)), moq, sampleDays, leadWeeks: str(form, "leadWeeks"), priceMin, priceMax, email, whatsapp: str(form, "whatsapp"), hours: str(form, "hours"), products };
-  const claims = findClaims([next.leadWeeks, next.hours, ...Object.values(products).map((p) => p.price ?? "")].join("\n"), await getVerifiedClaims());
+  const next = { ...(await getFacts(slug)), moq, sampleDays, leadWeeks: str(form, "leadWeeks"), priceMin, priceMax };
+  const claims = findClaims(next.leadWeeks, await getVerifiedClaims());
   if (claims.length) done(BACK, claimError(claims), true);
   await writeSetting(`business:${slug}`, next);
   revalidatePath("/", "layout");
-  done(BACK, `${businesses[slug].name} saved.`);
+  done(BACK, `${categoryName(slug)} saved.`);
+}
+
+/** One website, one set of contact details, shown in all three categories. */
+export async function saveContact(form: FormData) {
+  await requireUser("owner");
+  const email = str(form, "email"), whatsapp = str(form, "whatsapp"), hours = str(form, "hours");
+  if (!z.string().email().safeParse(email).success) done(BACK, "Enter a valid contact email.", true);
+  const claims = findClaims(hours, await getVerifiedClaims());
+  if (claims.length) done(BACK, claimError(claims), true);
+  for (const slug of SLUGS) await writeSetting(`business:${slug}`, { ...(await getFacts(slug)), email, whatsapp, hours });
+  revalidatePath("/", "layout");
+  done(BACK, "Contact details saved for the whole website.");
 }
 
 export async function saveScoring(form: FormData) {
@@ -54,26 +63,26 @@ export async function saveScoring(form: FormData) {
 export async function saveNotifications(form: FormData) {
   await requireUser("owner");
   await writeSetting("notifications", { reportEmail: str(form, "reportEmail"), telegramEnabled: !!form.get("telegramEnabled"), weeklyReport: !!form.get("weeklyReport") });
-  done(BACK, "Notification settings saved.");
+  done(AUTO, "Notification settings saved.");
 }
 export async function saveClaims(form: FormData) {
   await requireUser("owner");
   const list = str(form, "claims").split(",").map((s) => s.trim()).filter(Boolean);
-  if (list.length && !form.get("held")) done(BACK, "Tick the box to confirm you hold the certificates for these terms.", true);
+  if (list.length && !form.get("held")) done(AUTO, "Tick the box to confirm you hold the certificates for these terms.", true);
   await writeSetting("verifiedClaims", { list });
-  done(BACK, "Verified claims saved.");
+  done(AUTO, "Verified claims saved.");
 }
 export async function testTelegram() {
   await requireUser("owner");
   let r;
-  try { r = await sendTelegram("Test alert from the Musab Industries admin panel."); } catch (e) { done(BACK, errText(e), true); }
-  done(BACK, r === "sent" ? "Test alert sent." : "Telegram is not configured.", r !== "sent");
+  try { r = await sendTelegram("Test alert from the Musab Industries automation panel."); } catch (e) { done(AUTO, errText(e), true); }
+  done(AUTO, r === "sent" ? "Test alert sent." : "Telegram is not configured.", r !== "sent");
 }
 export async function reportNow() {
   await requireUser("owner");
   let r;
-  try { r = await sendWeeklyReport(); } catch (e) { done(BACK, errText(e), true); }
-  done(BACK, r === "sent" ? "Report sent." : r === "logged" ? "Email is not configured, so the report was only written to the server log." : "Weekly report is off or has no recipient.", r !== "sent");
+  try { r = await sendWeeklyReport(); } catch (e) { done(AUTO, errText(e), true); }
+  done(AUTO, r === "sent" ? "Report sent." : r === "logged" ? "Email is not configured, so the report was only written to the server log." : "Weekly report is off or has no recipient.", r !== "sent");
 }
 
 const password = z.string().min(10, "Use at least 10 characters.").max(200);

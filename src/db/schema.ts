@@ -1,7 +1,9 @@
-import { pgTable, serial, text, integer, numeric, boolean, timestamp, jsonb, date, unique, index, primaryKey } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, numeric, boolean, timestamp, jsonb, date, unique, uniqueIndex, index, primaryKey, customType } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 const ts = (name: string) => timestamp(name, { withTimezone: true });
 const created = () => ts("created_at").defaultNow().notNull();
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
 export const businesses = pgTable("businesses", {
   id: serial("id").primaryKey(),
@@ -50,12 +52,57 @@ export const interactions = pgTable("interactions", {
 
 export const orders = pgTable("orders", {
   id: serial("id").primaryKey(),
-  leadId: integer("lead_id").references(() => leads.id).unique(),
+  leadId: integer("lead_id").references(() => leads.id), // empty for an order typed in without an enquiry; a buyer may order again
+  businessId: integer("business_id").references(() => businesses.id), // the category: clothing, leather or surgical
+  customerName: text("customer_name"),
+  company: text("company"),
+  email: text("email"),
+  phone: text("phone"),
+  country: text("country"),
+  items: jsonb("items").$type<{ name: string; quantity: number; unitPrice: number | null }[]>(),
   totalAmount: numeric("total_amount"),
+  paidAmount: numeric("paid_amount").default("0").notNull(),
   currency: text("currency").default("USD").notNull(),
-  status: text("status").default("quoted").notNull(), // quoted | confirmed | in_production | shipped | delivered
+  status: text("status").default("quoted").notNull(), // see ORDER_STATUSES in lib/order-status.ts
+  dueDate: date("due_date"),
+  courier: text("courier"),
+  trackingNumber: text("tracking_number"),
+  shippingAddress: text("shipping_address"),
+  notes: text("notes"),
   createdAt: created(),
-});
+  updatedAt: ts("updated_at").defaultNow().notNull(),
+}, (t) => [index("orders_lead_idx").on(t.leadId), index("orders_status_idx").on(t.status)]);
+
+/** The history of one order: stage changes, payments and notes. */
+export const orderEvents = pgTable("order_events", {
+  id: serial("id").primaryKey(),
+  orderId: integer("order_id").references(() => orders.id, { onDelete: "cascade" }).notNull(),
+  status: text("status").notNull(), // the stage the order was in when this was written
+  note: text("note").notNull(),
+  actor: text("actor"),
+  createdAt: created(),
+}, (t) => [index("order_events_order_idx").on(t.orderId)]);
+
+/** Website products. Until a category is first opened under Admin > Products, the website shows the list shipped with the code. */
+export const products = pgTable("products", {
+  id: serial("id").primaryKey(),
+  businessId: integer("business_id").references(() => businesses.id).notNull(),
+  key: text("key").notNull(), // the end of the product's web address
+  group: text("group").notNull(), // product type, one of the category's groups
+  name: text("name").notNull(),
+  tagline: text("tagline").default("").notNull(),
+  material: text("material").default("").notNull(),
+  weight: text("weight"),
+  options: text("options").default("").notNull(),
+  finishes: jsonb("finishes").$type<string[]>().notNull(),
+  image: text("image"),
+  moq: integer("moq"),
+  price: text("price"),
+  visible: boolean("visible").default(true).notNull(),
+  position: integer("position").default(0).notNull(),
+  createdAt: created(),
+  updatedAt: ts("updated_at").defaultNow().notNull(),
+}, (t) => [unique().on(t.businessId, t.key)]);
 
 export const emailTemplates = pgTable("email_templates", {
   id: serial("id").primaryKey(),
@@ -81,11 +128,14 @@ export const socialAccounts = pgTable("social_accounts", {
   id: serial("id").primaryKey(),
   businessId: integer("business_id").references(() => businesses.id).notNull(),
   platform: text("platform").notNull(), // facebook | instagram | linkedin | gbp
+  shared: boolean("shared").default(false).notNull(), // one page used by all three businesses; businessId is then ignored
   accountName: text("account_name").notNull(),
   externalId: text("external_id"),
   accessTokenEncrypted: text("access_token_encrypted"),
   expiresAt: ts("expires_at"),
   status: text("status").default("active").notNull(), // active | reconnect | disabled
+  lastCheckedAt: ts("last_checked_at"),
+  lastError: text("last_error"),
   createdAt: created(),
 });
 
@@ -98,8 +148,18 @@ export const contentItems = pgTable("content_items", {
   title: text("title").notNull(),
   excerpt: text("excerpt"),
   body: text("body").notNull(),
-  mediaUrl: text("media_url"),
-  status: text("status").default("draft").notNull(), // draft | approved | scheduled | published | rejected
+  mediaUrl: text("media_url"), // single picture on older rows; social posts now use media
+  // The next six columns are used by social posts only.
+  media: jsonb("media").$type<string[]>(), // /api/media/... or https addresses, in posting order
+  variants: jsonb("variants").$type<Record<string, string>>(), // platform -> text used instead of body
+  addLink: boolean("add_link").default(true).notNull(),
+  linkUrl: text("link_url"), // page to link to instead of the business quote form
+  plan: jsonb("plan").$type<{ accounts: number[]; mode: "none" | "now" | "at" | "queue"; at?: string | null }>(), // applied on approval
+  sourceKey: text("source_key").unique(), // stops an automation drafting the same thing twice
+  createdBy: text("created_by"),
+  approvedBy: text("approved_by"),
+  reviewNote: text("review_note"),
+  status: text("status").default("draft").notNull(), // draft | review | approved | scheduled | published | rejected
   aiGenerated: boolean("ai_generated").default(true).notNull(),
   scheduledAt: ts("scheduled_at"),
   approvedAt: ts("approved_at"),
@@ -114,10 +174,70 @@ export const socialPosts = pgTable("social_posts", {
   scheduledAt: ts("scheduled_at").notNull(),
   publishedAt: ts("published_at"),
   externalPostId: text("external_post_id"),
-  status: text("status").default("scheduled").notNull(), // scheduled | publishing | ready_to_copy | published | failed
+  externalUrl: text("external_url"),
+  status: text("status").default("scheduled").notNull(), // scheduled | publishing | ready_to_copy | published | failed | cancelled
   error: text("error"),
   lockedAt: ts("locked_at"),
-}, (t) => [unique().on(t.contentItemId, t.socialAccountId)]);
+  attempts: integer("attempts").default(0).notNull(),
+  nextAttemptAt: ts("next_attempt_at"), // set while waiting to retry
+  recurringId: integer("recurring_id").references(() => socialRecurring.id, { onDelete: "set null" }),
+  slotAt: ts("slot_at"), // the repeat occurrence this row stands for; empty for one-off posts
+}, (t) => [
+  // A one-off post goes to an account once; a repeat goes once per occurrence.
+  uniqueIndex("social_posts_once_idx").on(t.contentItemId, t.socialAccountId).where(sql`slot_at is null`),
+  unique("social_posts_slot_unq").on(t.recurringId, t.socialAccountId, t.slotAt),
+  index("social_posts_due_idx").on(t.status, t.scheduledAt),
+]);
+
+/** Repeating schedules. Each occurrence becomes a row in social_posts. */
+export const socialRecurring = pgTable("social_recurring", {
+  id: serial("id").primaryKey(),
+  businessId: integer("business_id").references(() => businesses.id).notNull(),
+  name: text("name").notNull(),
+  contentIds: jsonb("content_ids").$type<number[]>().notNull(), // used in turn
+  accountIds: jsonb("account_ids").$type<number[]>().notNull(),
+  frequency: text("frequency").$type<"daily" | "weekly" | "monthly">().notNull(),
+  interval: integer("interval").default(1).notNull(),
+  weekdays: jsonb("weekdays").$type<number[]>().notNull(), // 0 = Sunday; weekly only
+  monthDay: integer("month_day"), // monthly only
+  time: text("time").notNull(), // HH:MM, Pakistan time
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date"),
+  status: text("status").default("active").notNull(), // active | paused | ended
+  createdAt: created(),
+});
+
+/** Weekly posting times used by "add to queue". */
+export const socialSlots = pgTable("social_slots", {
+  id: serial("id").primaryKey(),
+  businessId: integer("business_id").references(() => businesses.id).notNull(),
+  weekday: integer("weekday").notNull(), // 0 = Sunday
+  time: text("time").notNull(), // HH:MM, Pakistan time
+}, (t) => [unique().on(t.businessId, t.weekday, t.time)]);
+
+/** Picture library. Kept in the database so it works on hosting without a disk. */
+export const socialMedia = pgTable("social_media", {
+  id: serial("id").primaryKey(),
+  businessId: integer("business_id").references(() => businesses.id).notNull(),
+  key: text("key").unique().notNull(), // random; part of the public address
+  name: text("name").notNull(),
+  alt: text("alt"),
+  size: integer("size").notNull(),
+  width: integer("width").notNull(),
+  height: integer("height").notNull(),
+  data: bytea("data").notNull(),
+  createdAt: created(),
+});
+
+/** What happened and who did it, shown as activity in the automation pages. */
+export const socialEvents = pgTable("social_events", {
+  id: serial("id").primaryKey(),
+  level: text("level").default("info").notNull(), // info | warn | error
+  message: text("message").notNull(),
+  contentItemId: integer("content_item_id").references(() => contentItems.id, { onDelete: "set null" }),
+  actor: text("actor"), // email, or empty for the scheduler
+  createdAt: created(),
+});
 
 export const postMetrics = pgTable("post_metrics", {
   id: serial("id").primaryKey(),
@@ -158,6 +278,61 @@ export const seoSearchData = pgTable("seo_search_data", {
   impressions: integer("impressions").default(0).notNull(),
   position: numeric("position"),
 }, (t) => [primaryKey({ columns: [t.businessId, t.date, t.dimension, t.value] })]);
+
+/** What the SEO panel changed for one public page. Pages without a row use the built-in values. */
+export const seoPages = pgTable("seo_pages", {
+  path: text("path").primaryKey(),
+  data: jsonb("data").$type<Record<string, unknown>>().notNull(),
+  updatedAt: ts("updated_at").defaultNow().notNull(),
+});
+/** Earlier versions of seo_pages rows, for undo. */
+export const seoHistory = pgTable("seo_history", {
+  id: serial("id").primaryKey(),
+  path: text("path").notNull(),
+  before: jsonb("before").$type<Record<string, unknown>>(), // empty when the page had no changes
+  actor: text("actor"),
+  createdAt: created(),
+});
+export const seoActivity = pgTable("seo_activity", {
+  id: serial("id").primaryKey(),
+  action: text("action").notNull(),
+  historyId: integer("history_id"),
+  actor: text("actor"),
+  createdAt: created(),
+});
+export const seoRedirects = pgTable("seo_redirects", {
+  id: serial("id").primaryKey(),
+  source: text("source").unique().notNull(), // path on this website
+  target: text("target").notNull(),
+  code: integer("code").default(301).notNull(), // 301 | 302
+  note: text("note"),
+  enabled: boolean("enabled").default(true).notNull(),
+  createdAt: created(),
+});
+export const blogPosts = pgTable("blog_posts", {
+  id: serial("id").primaryKey(),
+  businessId: integer("business_id").references(() => businesses.id).notNull(),
+  slug: text("slug").notNull(),
+  status: text("status").default("draft").notNull(), // draft | published | scheduled
+  publishAt: ts("publish_at"),
+  title: text("title").notNull(),
+  excerpt: text("excerpt").default("").notNull(),
+  body: text("body").default("").notNull(), // sanitised HTML
+  data: jsonb("data").$type<Record<string, unknown>>().notNull(), // topic, tags, author, cover, search settings (see lib/seo/blog.ts)
+  createdAt: created(),
+  updatedAt: ts("updated_at").defaultNow().notNull(),
+}, (t) => [unique().on(t.businessId, t.slug)]);
+/** Pictures added in the SEO panel: uploaded bytes, or the address of a picture elsewhere. */
+export const seoMedia = pgTable("seo_media", {
+  id: serial("id").primaryKey(),
+  key: text("key").unique().notNull(),
+  name: text("name").notNull(),
+  mime: text("mime"),
+  size: integer("size"),
+  data: bytea("data"),
+  url: text("url"), // set instead of data for a picture on another address
+  createdAt: created(),
+});
 
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),

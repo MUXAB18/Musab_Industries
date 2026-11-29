@@ -1,10 +1,14 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { siteUrl, to, originUrl } from "@/config/businesses";
-import { jsonLd, loadSite, meta, priceText, productMoq } from "@/lib/site-page";
+import { siteUrl, originUrl } from "@/config/businesses";
+import { loadSite, priceText } from "@/lib/site-page";
+import { seoMeta } from "@/lib/seo/meta";
+import SeoExtras, { BuiltIn } from "@/components/seo/SeoExtras";
 import { productCopy, toBlocks } from "@/lib/content";
-import { Crumbs, ProductGrid, QuoteBlock } from "@/components/sites/Blocks";
-import ProductArt from "@/components/sites/ProductArt";
+import LeatherPage from "@/components/sites/leather/Page";
+import { ProductView } from "@/components/sites/leather/Inner";
+import SurgicalPage from "@/components/sites/surgical/Page";
+import * as Surgical from "@/components/sites/surgical/Inner";
+import * as Clothing from "@/components/sites/clothing/Inner";
 
 type Props = { params: Promise<{ site: string; id: string }> };
 async function load(params: Props["params"]) {
@@ -14,8 +18,8 @@ async function load(params: Props["params"]) {
   return { ...s, p, copy: await productCopy(s.slug, p.id) };
 }
 export async function generateMetadata({ params }: Props) {
-  const { b, p, copy } = await load(params);
-  return meta(copy?.title || `${p.name} manufacturer`, copy?.excerpt || `${p.name} made to order by ${b.name} in Sialkot, Pakistan. ${p.tagline}`, `/products/${p.id}`);
+  const { slug, p } = await load(params);
+  return seoMeta(`/${slug}/products/${p.id}`);
 }
 export default async function ProductPage({ params }: Props) {
   const { slug, b, p, facts, copy } = await load(params);
@@ -26,34 +30,27 @@ export default async function ProductPage({ params }: Props) {
     brand: { "@type": "Brand", name: b.name }, manufacturer: { "@type": "Organization", name: b.name },
     ...(p.image ? { image: `${originUrl(slug)}${p.image}` } : {}),
   };
-  const more = b.products.filter((x) => x.category === p.category && x.id !== p.id).slice(0, 3);
+  if (slug === "leather")
+    return (
+      <LeatherPage>
+        <ProductView b={b} c={cat} p={p} facts={facts} price={priceText(facts, p)} copy={copy ? toBlocks(copy.body) : []} />
+        <BuiltIn path={`/${slug}/products/${p.id}`} id="product" data={ld} />
+        <SeoExtras path={`/${slug}/products/${p.id}`} />
+      </LeatherPage>
+    );
+  if (slug === "surgical")
+    return (
+      <SurgicalPage>
+        <Surgical.ProductView b={b} c={cat} p={p} facts={facts} price={priceText(facts, p)} copy={copy ? toBlocks(copy.body) : []} />
+        <BuiltIn path={`/${slug}/products/${p.id}`} id="product" data={ld} />
+        <SeoExtras path={`/${slug}/products/${p.id}`} />
+      </SurgicalPage>
+    );
   return (
     <>
-      <section className="s-product">
-        <div className="wrap">
-          <Crumbs slug={slug} items={[["Home", "/"], ["Products", "/products"], [cat.label, `/products/category/${cat.id}`], [p.name, `/products/${p.id}`]]} />
-          <div className="s-product-in">
-            <ProductArt slug={slug} product={p} />
-            <div>
-              <h1>{p.name}</h1>
-              <p className="lede">{p.tagline}</p>
-              <dl className="s-spec">
-                <div><dt>Material</dt><dd>{p.material}</dd></div>
-                <div><dt>Minimum order</dt><dd>{productMoq(facts, p)} pieces</dd></div>
-                <div><dt>Price range</dt><dd>{priceText(facts, p)}</dd></div>
-                <div><dt>Options</dt><dd>{p.options}</dd></div>
-                <div><dt>Finishing</dt><dd>{p.finishes.join(", ")}</dd></div>
-                <div><dt>First sample</dt><dd>about {facts.sampleDays} days after approval of the brief</dd></div>
-              </dl>
-              <div className="s-actions"><a href="#quote" className="btn btn-primary">Request a quote</a><Link href={to(slug, "/process")} className="btn btn-ghost">How we work</Link></div>
-            </div>
-          </div>
-          {copy && <div className="prose s-copytext">{toBlocks(copy.body).map((x, i) => <div key={i}>{x.h && <h2>{x.h}</h2>}<p>{x.p}</p></div>)}</div>}
-        </div>
-      </section>
-      {more.length > 0 && <section className="s-sec alt"><div className="wrap"><h2>More {cat.label.toLowerCase()}</h2><ProductGrid slug={slug} facts={facts} products={more} /></div></section>}
-      <QuoteBlock slug={slug} facts={facts} category={cat.label} details={`Product: ${p.name}. `} heading={`Get a quote for this ${p.name.toLowerCase()}.`} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ld)} />
+      <Clothing.ProductView b={b} c={cat} p={p} facts={facts} price={priceText(facts, p)} copy={copy ? toBlocks(copy.body) : []} />
+      <BuiltIn path={`/${slug}/products/${p.id}`} id="product" data={ld} />
+      <SeoExtras path={`/${slug}/products/${p.id}`} />
     </>
   );
 }

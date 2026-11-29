@@ -1,8 +1,8 @@
-// Public content: the posts shipped with the code plus anything approved in the admin panel.
+// Content approved in the admin panel. The blog as a whole is put together in lib/seo/blog.ts.
 import { and, desc, eq } from "drizzle-orm";
 import { db, businesses as businessRows, contentItems } from "@/db";
 import type { Slug } from "@/config/businesses";
-import { posts as builtIn, type Post } from "@/content/posts";
+import type { Post } from "@/content/posts";
 
 export const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "post";
 
@@ -25,16 +25,18 @@ export function toBlocks(text: string): Post["body"] {
   return out;
 }
 
-export async function allPosts(slug: Slug): Promise<Post[]> {
-  const base = slug === "clothing" ? builtIn : [];
-  try {
-    const rows = await published(slug, "blog_post");
-    const added = rows.map(({ item }) => ({
-      slug: item.slug || `post-${item.id}`, topic: "News", title: item.title, excerpt: item.excerpt || item.body.replace(/^#+.*$/gm, "").trim().replace(/\s+/g, " ").slice(0, 150),
-      minutes: Math.max(1, Math.round(item.body.split(/\s+/).length / 200)), body: toBlocks(item.body),
-    }));
-    return [...added.filter((p) => !base.some((x) => x.slug === p.slug)), ...base];
-  } catch { return base; }
+/** Articles approved under Automation > Content. */
+export async function approvedPosts(slug: Slug): Promise<Post[]> {
+  return (await published(slug, "blog_post")).map(({ item }) => ({
+    slug: item.slug || `post-${item.id}`, topic: "News", title: item.title, excerpt: item.excerpt || item.body.replace(/^#+.*$/gm, "").trim().replace(/\s+/g, " ").slice(0, 150),
+    minutes: Math.max(1, Math.round(item.body.split(/\s+/).length / 200)), body: toBlocks(item.body),
+  }));
+}
+
+/** Approved copy for every product page of a category. */
+export async function productCopies(slug: Slug) {
+  try { return new Map((await published(slug, "product_page")).reverse().map((r) => [r.item.slug, r.item])); }
+  catch { return new Map<string | null, typeof contentItems.$inferSelect>(); }
 }
 
 /** Approved copy for a product page, if any. */

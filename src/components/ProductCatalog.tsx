@@ -1,8 +1,8 @@
 "use client";
 import { to } from "@/config/businesses";
 import { useEffect, useRef, useState } from "react";
-import { categories, PALETTE, products, type Category, type Product } from "@/content/products";
-import GarmentImage, { type View } from "./GarmentImage";
+import { categories, PALETTE, type Category } from "@/content/products";
+import GarmentImage, { type Garment, type View } from "./GarmentImage";
 
 const VIEWS: View[] = ["front", "side", "back"];
 const nameOf = (hex: string) => PALETTE.find((c) => c.hex === hex)?.name ?? hex.toUpperCase();
@@ -25,7 +25,7 @@ function Swatches({ list, value, onPick, label }: { list: string[]; value: strin
   );
 }
 
-function Card({ p, i, onOpen }: { p: Product; i: number; onOpen: () => void }) {
+function Card({ p, i, onOpen }: { p: Garment; i: number; onOpen: () => void }) {
   return (
     <li className="pc-card" style={{ "--i": i } as React.CSSProperties}>
       <button type="button" className="pc-open" onClick={onOpen} aria-label={`View ${p.name} details`}>
@@ -46,7 +46,7 @@ function Card({ p, i, onOpen }: { p: Product; i: number; onOpen: () => void }) {
   );
 }
 
-function Detail({ index, list, onClose, onNav }: { index: number; list: Product[]; onClose: () => void; onNav: (d: number) => void }) {
+function Detail({ index, list, onClose, onNav }: { index: number; list: Garment[]; onClose: () => void; onNav: (d: number) => void }) {
   const p = list[index];
   const [view, setView] = useState<View>("front");
   const [color, setColor] = useState(p.colors?.[0]);
@@ -76,9 +76,9 @@ function Detail({ index, list, onClose, onNav }: { index: number; list: Product[
           {VIEWS.map((v) => (
             <div key={v} className={`pd-img ${v === view ? "on" : ""}`} aria-hidden={v !== view}><GarmentImage p={p} view={v} color={color} trim={trim} /></div>
           ))}
-          <div className="pd-views" role="radiogroup" aria-label="View">
+          {!p.photo && !p.drawn && <div className="pd-views" role="radiogroup" aria-label="View">
             {VIEWS.map((v) => <button key={v} type="button" role="radio" aria-checked={view === v} className={view === v ? "on" : ""} onClick={() => setView(v)}>{v[0].toUpperCase() + v.slice(1)}</button>)}
-          </div>
+          </div>}
         </div>
         <div className="pd-info">
           <p className="eyebrow">{cat(p.category)}</p>
@@ -96,7 +96,7 @@ function Detail({ index, list, onClose, onNav }: { index: number; list: Product[
               )}
               <p className="pd-note">Pick any colour, or use the rainbow swatch for an exact shade. We dye to your reference, so these are previews.</p>
             </>
-          ) : <p className="pd-note">{p.fixed} Other colours and finishes on request.</p>}
+          ) : <p className="pd-note">{p.fixed ? `${p.fixed} ` : ""}Other colours and finishes on request.</p>}
           <dl className="pd-spec">
             <div><dt>Fabric</dt><dd>{p.fabric}</dd></div>
             <div><dt>Weight</dt><dd>{p.weight}</dd></div>
@@ -118,7 +118,7 @@ function Detail({ index, list, onClose, onNav }: { index: number; list: Product[
   );
 }
 
-export default function ProductCatalog() {
+export default function ProductCatalog({ products }: { products: Garment[] }) {
   const [filter, setFilter] = useState<"all" | Category>("all");
   const [open, setOpen] = useState<number | null>(null);
   const list = filter === "all" ? products : products.filter((p) => p.category === filter);

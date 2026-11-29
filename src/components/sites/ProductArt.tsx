@@ -3,7 +3,7 @@ import path from "node:path";
 import type { CatalogProduct, Slug } from "@/config/businesses";
 import { GLYPHS } from "./glyphs";
 
-const photo = (slug: Slug, p: CatalogProduct) => {
+export const photo = (slug: Slug, p: CatalogProduct) => {
   if (p.image) return p.image;
   for (const ext of ["webp", "jpg", "png"]) {
     const rel = `/products/${slug}/${p.id}.${ext}`;

@@ -1,4 +1,5 @@
 import { STATUS_LABELS, type Status } from "@/lib/leads";
+import { ORDER_LABELS, type OrderStatus } from "@/lib/order-status";
 
 export const fmt = (d: Date | string | null | undefined, time = true) =>
   d ? new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Karachi", day: "2-digit", month: "short", year: "numeric", ...(time ? { hour: "2-digit", minute: "2-digit" } : {}) }).format(new Date(d)) : "-";
@@ -7,7 +8,7 @@ export function Flash({ q }: { q: { msg?: string; error?: string } }) {
   if (q.error) return <p className="a-flash bad" role="alert">{q.error}</p>;
   return q.msg ? <p className="a-flash" role="status">{q.msg}</p> : null;
 }
-export const Badge = ({ status }: { status: string }) => <span className={`a-badge s-${status}`}>{STATUS_LABELS[status as Status] ?? status.replace(/_/g, " ")}</span>;
+export const Badge = ({ status }: { status: string }) => <span className={`a-badge s-${status}`}>{STATUS_LABELS[status as Status] ?? ORDER_LABELS[status as OrderStatus] ?? status.replace(/_/g, " ")}</span>;
 export const Title = ({ children, actions }: { children: React.ReactNode; actions?: React.ReactNode }) => <div className="a-title"><h1>{children}</h1>{actions}</div>;
 export function Bars({ rows }: { rows: { label: string; n: number }[] }) {
   const max = Math.max(1, ...rows.map((r) => r.n));

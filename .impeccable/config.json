@@ -2,6 +2,13 @@
   "detector": {
     "ignoreRules": [],
     "ignoreFiles": [],
-    "ignoreValues": []
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "createdAt": "2026-11-29T17:03:31.841Z",
+        "reason": "Claude: .sp-google in src/app/seopanel/seopanel.css imitates how a Google search result looks (Google sets results in Arial); not the panel's own typeface"
+      }
+    ]
   }
 }

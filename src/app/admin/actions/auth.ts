@@ -1,7 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { signIn, signOut } from "@/lib/auth";
+import { safeNext, signIn, signOut } from "@/lib/auth";
 import { allow, clientIp, errText, log } from "@/lib/log";
 
 export async function login(_: unknown, form: FormData) {
@@ -17,6 +17,6 @@ export async function login(_: unknown, form: FormData) {
     return { error: "Cannot sign in right now. Check that the database is running." };
   }
   if (!ok) return { error: "Wrong email or password." };
-  redirect("/admin");
+  redirect(safeNext(form.get("next")));
 }
 export async function logout() { await signOut(); redirect("/admin/login"); }
