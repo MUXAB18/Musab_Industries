@@ -31,7 +31,7 @@ async function perDay(next: boolean) {
 export default async function Overview({ searchParams }: { searchParams: Promise<Query & { view?: string }> }) {
   const user = await gate();
   const q = await searchParams, next = q.view === "next";
-  const [settings, beat, accounts, attention, upcoming, [counts], [review], events, bars, { due }, [failed]] = await Promise.all([
+  const [settings, beat, accounts, attention, upcoming, [counts], [review], events, bars, { due }, [failed], telegram] = await Promise.all([
     getSocialSettings(), lastBeat(), allAccounts(),
     deliveries(withStatus("failed", "ready_to_copy"), { newest: true, limit: 6 }),
     deliveries(and(withStatus("scheduled", "publishing")), { limit: 6 }),
@@ -45,6 +45,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
     perDay(next),
     stats(),
     db.select({ n: sql<number>`count(*)::int` }).from(followupJobs).where(eq(followupJobs.status, "failed")),
+    telegramConfigured(),
   ]);
   const soon = Date.now() + settings.tokenWarnDays * 86_400_000;
   const broken = accounts.filter((a) => a.status === "reconnect" || (a.status === "active" && a.expiresAt && +a.expiresAt < soon));
@@ -55,7 +56,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
     ...(accounts.length === 0 ? [{ text: "Start by adding your social accounts.", href: "/automation/accounts" }] : []),
     ...broken.map((a) => ({ text: `${platformLabel(a.platform)} account “${a.name}” ${a.status === "reconnect" ? "needs to be reconnected" : `expires ${fmt(a.expiresAt, false)}`}.`, bad: true, href: "/automation/accounts" })),
     ...(emailMode() === "log" ? [{ text: "Email is not configured. Auto replies and follow-ups are recorded but NOT sent.", bad: true }] : []),
-    ...(!telegramConfigured() ? [{ text: "Telegram is not configured, so hot lead alerts are not delivered.", bad: true }] : []),
+    ...(!telegram ? [{ text: "Telegram is not connected, so hot lead alerts are not delivered.", bad: true, href: "/automation/settings" }] : []),
     ...(failed.n ? [{ text: `${failed.n} email or alert job(s) failed after retries.`, bad: true, href: "/automation/settings#logs" }] : []),
     ...(!aiConfigured() ? [{ text: "AI drafting is off until ANTHROPIC_API_KEY is set." }] : []),
   ];

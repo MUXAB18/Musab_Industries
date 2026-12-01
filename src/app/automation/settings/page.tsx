@@ -3,11 +3,12 @@ import { Flash, Title, fmt } from "@/components/admin/ui";
 import { desc } from "drizzle-orm";
 import { db, appLogs } from "@/db";
 import { saveAutomationSettings, setPaused } from "@/app/admin/actions/social";
-import { reportNow, saveClaims, saveNotifications, testTelegram } from "@/app/admin/actions/settings";
+import { reportNow, saveClaims, saveNotifications } from "@/app/admin/actions/settings";
 import { getNotifications, getVerifiedClaims } from "@/lib/settings";
 import { getSocialSettings, lastBeat } from "@/lib/social-settings";
 import { emailMode } from "@/lib/email";
-import { telegramConfigured } from "@/lib/telegram";
+import { telegramState } from "@/lib/telegram";
+import TelegramCard from "@/components/automation/TelegramCard";
 import { aiConfigured } from "@/lib/ai";
 import { isPublicUrl } from "@/lib/social-media";
 import { mainUrl } from "@/config/businesses";
@@ -16,9 +17,10 @@ import { businessOptions, gate, type Query } from "../data";
 export default async function AutomationSettings({ searchParams }: { searchParams: Promise<Query> }) {
   const user = await gate("/automation/settings");
   const owner = user.role === "owner";
-  const [s, beat, notify, claims, logs] = await Promise.all([
+  const [s, beat, notify, claims, logs, bot] = await Promise.all([
     getSocialSettings(), lastBeat(), getNotifications(), getVerifiedClaims(),
     owner ? db.select().from(appLogs).orderBy(desc(appLogs.id)).limit(40) : [],
+    telegramState(),
   ]);
   const env = (k: string) => !!process.env[k];
   const running = !!beat && Date.now() - +beat < 10 * 60_000;
@@ -28,7 +30,7 @@ export default async function AutomationSettings({ searchParams }: { searchParam
     ["Token encryption", (process.env.TOKEN_ENCRYPTION_KEY?.length ?? 0) >= 16, "TOKEN_ENCRYPTION_KEY"],
     ["Cron secret", !!process.env.CRON_SECRET, "CRON_SECRET (hosting without a long-running server)"],
     ["LinkedIn publishing", !!process.env.LINKEDIN_API_VERSION, "LINKEDIN_API_VERSION"],
-    ["Telegram notices", telegramConfigured(), "TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID"],
+    ["Telegram notices", !!bot?.chatId, "Connect it at the top of this page"],
     ["Email notices", emailMode() === "send", "RESEND_API_KEY, FROM_EMAIL; notices go to the report address below"],
     ["AI drafting", aiConfigured(), "ANTHROPIC_API_KEY"],
     ["Inbound email and social webhooks", env("WEBHOOK_SECRET"), "WEBHOOK_SECRET"],
@@ -38,6 +40,7 @@ export default async function AutomationSettings({ searchParams }: { searchParam
     <>
       <Title>Settings</Title>
       <Flash q={await searchParams} />
+      {owner && <TelegramCard bot={bot && { chatId: bot.chatId, botName: bot.botName, chatName: bot.chatName, from: bot.from }} />}
       {owner && (
         <section className="a-card"><h2>Publishing</h2>
           <p>{s.paused ? "Paused. Nothing is sent." : "On. Approved posts are sent at their time."}</p>
@@ -74,7 +77,7 @@ export default async function AutomationSettings({ searchParams }: { searchParam
               <label>Send the report to<input name="reportEmail" type="email" defaultValue={notify.reportEmail} /></label>
               <Submit>Save alerts</Submit>
             </form>
-            <div className="a-row"><form action={testTelegram}><Submit className="a-btn ghost">Test Telegram</Submit></form><form action={reportNow}><Submit className="a-btn ghost">Send report now</Submit></form></div>
+            <div className="a-row"><form action={reportNow}><Submit className="a-btn ghost">Send report now</Submit></form></div>
           </section>
           <section className="a-card">
             <h2>Verified claims</h2>

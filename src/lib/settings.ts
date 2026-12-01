@@ -20,6 +20,8 @@ export type Facts = {
   /** Per product overrides for MOQ and the price range text. */
   products: Record<string, { moq?: number; price?: string }>;
 };
+/** The alert bot connected in the automation panel. `token` is encrypted. */
+export type Telegram = { token: string; chatId: string; botName: string; chatName: string };
 export type Notifications = { reportEmail: string; telegramEnabled: boolean; weeklyReport: boolean };
 
 async function read<T>(key: string, fallback: T): Promise<T> {
@@ -38,5 +40,6 @@ export const defaultFacts = (slug: Slug): Facts => ({
 export const getFacts = (slug: Slug) => read<Facts>(`business:${slug}`, defaultFacts(slug));
 export const getScoring = () => read<Scoring>("scoring", defaultScoring);
 export const getNotifications = () => read<Notifications>("notifications", { reportEmail: process.env.ADMIN_EMAIL ?? "", telegramEnabled: true, weeklyReport: true });
+export const getTelegram = () => read<Telegram>("telegram", { token: "", chatId: "", botName: "", chatName: "" });
 /** Certification words the owner has confirmed they really hold. Empty by default. */
 export const getVerifiedClaims = async () => (await read<{ list: string[] }>("verifiedClaims", { list: [] })).list;

@@ -395,6 +395,32 @@ export async function socialChecks(check: Check, sent: Sent, platform: Platform)
     await S.removeSocialAccount(page.id); await S.removeSocialAccount(ig.id);
   });
 
+  await check("the Telegram bot is connected from the panel and its token is kept encrypted", async () => {
+    const T = await import("../src/lib/telegram"), { getTelegram } = await import("../src/lib/settings");
+    const token = `123456789:${"A".repeat(35)}`;
+    let updates: object[] = [];
+    platform((u) => u.endsWith("/getMe") ? Response.json({ ok: true, result: { username: "musab_alerts_bot" } })
+      : u.endsWith("/getUpdates") ? Response.json({ ok: true, result: updates }) : undefined);
+    const before = sent.length;
+    await assert.rejects(T.connectBot("abc/../getMe"), /not a bot token/);
+    assert.equal(sent.length, before, "a malformed token must never become part of an address");
+    assert.equal(await T.connectBot(token), "musab_alerts_bot");
+    assert.ok(!JSON.stringify(await getTelegram()).includes(token), "the token is stored in the open");
+    assert.equal(await T.telegramConfigured(), false, "a bot without a chat cannot send");
+    await assert.rejects(T.findChat(), /No message/);
+    updates = [{ message: { chat: { id: 11, first_name: "Old" } } }, { my_chat_member: { chat: { id: -22, title: "Sales team" } } }];
+    assert.equal(await T.findChat(), "Sales team");
+    await T.sendTelegram("hello");
+    const last = sent.at(-1)!;
+    assert.ok(last.url.includes(`/bot${token}/sendMessage`)); assert.equal(last.body.chat_id, "-22");
+    await T.disconnectBot();
+    assert.equal((await T.telegramState())?.from, "server", "without a panel bot the server values are used");
+    platform(() => { throw new DOMException("The operation was aborted due to timeout", "TimeoutError"); });
+    await assert.rejects(T.connectBot(token), /could not reach Telegram/);
+    assert.equal((await getTelegram()).token, "", "an unconfirmed token must not be saved");
+    platform(null);
+  });
+
   await check("one account per platform serves all three categories", async () => {
     const one = await account("Company page");
     for (const business of ["clothing", "leather", "surgical"] as const) {

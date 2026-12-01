@@ -20,7 +20,7 @@ npm run dev                  # http://localhost:3000
 | `http://localhost:3000/admin` | Admin panel. Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `.env.local` |
 | `http://localhost:3000/automation` | Automation: social posting, content and emails (same sign-in) |
 
-After a restart of the computer run `npm run db:start` again.
+`npm run dev` starts the database by itself, also after a restart of the computer. If the database stops while the website is already running, run `npm run db:start`.
 
 `ADMIN_PASSWORD` is only used to create the first owner. Change it later under Settings > Users.
 
@@ -31,7 +31,7 @@ Each one is off until its variables are set. Automation > Settings > System chec
 | Feature | Variables | Notes |
 |---|---|---|
 | Sending email | `RESEND_API_KEY`, `FROM_EMAIL`, `REPLY_TO_EMAIL` | Verify the sending domain in Resend. Until then emails are **recorded but not sent**. |
-| Hot lead alerts | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Create a bot with @BotFather, send it a message, read the chat id from `getUpdates`. Test it under Automation > Settings. |
+| Hot lead alerts | none, or `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Create a bot with @BotFather, then connect it at the top of Automation > Settings: paste the token, send the bot a message, press Find my chat. The token is stored encrypted. |
 | AI drafts | `ANTHROPIC_API_KEY` | Replies, social posts, blog posts, product copy. Nothing is sent or published without approval. |
 | Tag Manager and GA4 | `GTM_ID` or `GTM_ID_<SITE>` | In GTM add a GA4 tag and triggers for `quote_submit` (mark as conversion in GA4), `whatsapp_click`, `email_click`. Every event carries `business`. Tags load only after the visitor accepts the cookie banner. |
 | Search Console | `GOOGLE_SERVICE_ACCOUNT_JSON`, `GSC_SITE_<SITE>` | Add the service account's email as a user on each property. Synced daily. |

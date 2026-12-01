@@ -23,6 +23,7 @@ export default async function Automation({ children }: { children: React.ReactNo
           { href: "/automation/posts", label: "Posts", also: ["/automation/import", "/automation/compose"] }, { href: "/automation/queue", label: "Queue" },
           { href: "/automation/calendar", label: "Calendar" }, { href: "/automation/results", label: "Results" }, { href: "/automation/content", label: "Content" },
           { href: "/automation/replies", label: "Emails" }, { href: "/automation/accounts", label: "Accounts" },
+          { href: "/automation/settings", label: "Settings" },
         ]}
         rail={[
           { href: "/automation", label: "Overview", icon: "home", exact: true }, { href: "/automation/recurring", label: "Repeating posts", icon: "repeat" },

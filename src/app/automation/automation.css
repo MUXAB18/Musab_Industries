@@ -37,6 +37,8 @@
 .au-numbers div { display: flex; flex-direction: column; min-width: 96px; padding: 8px 16px; border-radius: 14px; background: var(--soft); }
 .au-numbers dt { color: var(--muted); font-size: .76rem; }
 .au-numbers dd { font-size: 1.2rem; font-weight: 700; }
+.au-steps { display: grid; gap: 6px; padding-left: 1.2em; }
+.admin-root .au-steps a { font-weight: 700; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
 .au-thumbs { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
 .au-thumbs img { width: 84px; height: 84px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
 .au-activity { list-style: none; display: grid; gap: 10px; font-size: .86rem; }

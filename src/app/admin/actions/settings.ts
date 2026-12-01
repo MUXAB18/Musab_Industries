@@ -8,7 +8,7 @@ import { defaultScoring, getFacts, writeSetting } from "@/lib/settings";
 import { findClaims, claimError } from "@/lib/claims";
 import { getVerifiedClaims } from "@/lib/settings";
 import { hashPassword, verifyPassword } from "@/lib/crypto";
-import { sendTelegram } from "@/lib/telegram";
+import { connectBot, disconnectBot, findChat, sendTelegram } from "@/lib/telegram";
 import { sendWeeklyReport } from "@/lib/report";
 import { SLUGS, isSlug } from "@/config/businesses";
 import { categoryName } from "@/lib/categories";
@@ -71,6 +71,23 @@ export async function saveClaims(form: FormData) {
   if (list.length && !form.get("held")) done(AUTO, "Tick the box to confirm you hold the certificates for these terms.", true);
   await writeSetting("verifiedClaims", { list });
   done(AUTO, "Verified claims saved.");
+}
+export async function connectTelegram(form: FormData) {
+  await requireUser("owner");
+  let name;
+  try { name = await connectBot(str(form, "token")); } catch (e) { done(AUTO, errText(e), true); }
+  done(AUTO, `Bot @${name} saved. Now send it a message, then press Find my chat.`);
+}
+export async function findTelegramChat() {
+  await requireUser("owner");
+  let name;
+  try { name = await findChat(); } catch (e) { done(AUTO, errText(e), true); }
+  done(AUTO, `Connected. A message was sent to ${name}.`);
+}
+export async function disconnectTelegram() {
+  await requireUser("owner");
+  await disconnectBot();
+  done(AUTO, "Telegram disconnected.");
 }
 export async function testTelegram() {
   await requireUser("owner");
