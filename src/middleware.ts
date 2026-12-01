@@ -6,17 +6,18 @@ const SHARED_FOR_CLOTHING = /^\/(process|contact|quote|products\/.+)\/?$/;
 // Addresses the clothing pages had before the group front page existed.
 const OLD_CLOTHING = /^\/(products|fabrics|about|blog|process|contact|quote)(\/|$)/;
 
-// Redirects set in the SEO panel. They are read through the site's own address, kept for a few seconds,
+// Redirects set in the SEO panel. They are read through the site's own address and kept for 5 minutes,
+// which keeps the number of database queries low. A failed read is tried again after 15 seconds,
 // and the page is shown normally if they cannot be read.
-let known: Record<string, [string, number]> = {}, readAt = 0;
+let known: Record<string, [string, number]> = {}, nextRead = 0;
 async function redirects(req: NextRequest) {
-  if (Date.now() - readAt < 15_000) return known;
-  readAt = Date.now();
+  if (Date.now() < nextRead) return known;
+  nextRead = Date.now() + 15_000;
   // Only a local address is taken from the request: a made-up Host header must not choose where the list comes from.
   const local = ["localhost", "127.0.0.1"].includes(req.nextUrl.hostname);
   try {
     const res = await fetch(new URL("/api/redirects", local ? req.nextUrl.origin : mainUrl()), { signal: AbortSignal.timeout(2500), cache: "no-store" });
-    if (res.ok) known = await res.json();
+    if (res.ok) { known = await res.json(); nextRead = Date.now() + 5 * 60_000; }
   } catch { /* keep the last list */ }
   return known;
 }

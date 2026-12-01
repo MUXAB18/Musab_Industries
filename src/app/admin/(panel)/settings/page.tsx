@@ -54,8 +54,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <section className="a-card">
         <h2>Team</h2>
         <ul className="a-list">{people.map((u) => <li key={u.id}><span>{u.email}</span><em>{u.role}</em>{u.id !== me.id && <form action={removeUser}><input type="hidden" name="id" value={u.id} /><Submit className="a-btn ghost" confirm={`Remove ${u.email}?`}>Remove</Submit></form>}</li>)}</ul>
-        <form action={addUser} className="a-row"><label>Email<input name="email" type="email" required autoComplete="off" /></label><label>Password (10+ characters)<input name="password" type="password" minLength={10} required autoComplete="new-password" /></label><label>Role<select name="role"><option value="staff">staff (no settings)</option><option value="owner">owner</option></select></label><Submit>Add user</Submit></form>
-        <details><summary>Change my password</summary><form action={changePassword} className="a-row"><label>Current<input name="current" type="password" required autoComplete="current-password" /></label><label>New<input name="next" type="password" minLength={10} required autoComplete="new-password" /></label><Submit>Change</Submit></form></details>
+        <form action={addUser} className="a-row"><label>Email<input name="email" type="email" required autoComplete="off" /></label><label>Password<input name="password" type="password" required autoComplete="new-password" /></label><label>Role<select name="role"><option value="staff">staff (no settings)</option><option value="owner">owner</option></select></label><Submit>Add user</Submit></form>
+        <details><summary>Change my password</summary><form action={changePassword} className="a-row"><label>Current<input name="current" type="password" required autoComplete="current-password" /></label><label>New<input name="next" type="password" required autoComplete="new-password" /></label><Submit>Change</Submit></form></details>
       </section>
     </>
   );

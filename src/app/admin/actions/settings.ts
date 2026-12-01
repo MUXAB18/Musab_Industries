@@ -102,10 +102,12 @@ export async function reportNow() {
   done(AUTO, r === "sent" ? "Report sent." : r === "logged" ? "Email is not configured, so the report was only written to the server log." : "Weekly report is off or has no recipient.", r !== "sent");
 }
 
-const password = z.string().min(10, "Use at least 10 characters.").max(200);
+// The owner chose to allow any password. Only an empty one and a very long one are refused.
+// Passwords are read exactly as typed (no trimming), the same way sign-in reads them.
+const password = z.string().min(1, "Enter a password.").max(200);
 export async function addUser(form: FormData) {
   await requireUser("owner");
-  const email = str(form, "email").toLowerCase(), pw = password.safeParse(str(form, "password")), role = str(form, "role") === "owner" ? "owner" : "staff";
+  const email = str(form, "email").toLowerCase(), pw = password.safeParse(String(form.get("password") ?? "")), role = str(form, "role") === "owner" ? "owner" : "staff";
   if (!z.string().email().safeParse(email).success) done(BACK, "Enter a valid email.", true);
   if (!pw.success) done(BACK, pw.error.issues[0].message, true);
   const made = await db.insert(users).values({ email, passwordHash: hashPassword(pw.data), role }).onConflictDoNothing().returning();
@@ -123,8 +125,8 @@ export async function removeUser(form: FormData) {
 export async function changePassword(form: FormData) {
   const me = await requireUser("owner");
   const [u] = await db.select().from(users).where(eq(users.id, me.id));
-  const pw = password.safeParse(str(form, "next"));
-  if (!verifyPassword(str(form, "current"), u.passwordHash)) done(BACK, "Current password is wrong.", true);
+  const pw = password.safeParse(String(form.get("next") ?? ""));
+  if (!verifyPassword(String(form.get("current") ?? ""), u.passwordHash)) done(BACK, "Current password is wrong.", true);
   if (!pw.success) done(BACK, pw.error.issues[0].message, true);
   await db.update(users).set({ passwordHash: hashPassword(pw.data) }).where(eq(users.id, me.id));
   done("/admin/login", "Password changed.");

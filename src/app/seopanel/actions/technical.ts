@@ -13,7 +13,7 @@ const BACK = "/seopanel/redirects";
 
 export async function createRedirect(form: FormData) {
   const user = await requireSeo();
-  await run(BACK, async () => { await addRedirect({ source: str(form, "source"), target: str(form, "target"), code: Number(form.get("code")), note: str(form, "note") }, user.email); return "Redirect saved. It works within a few seconds."; });
+  await run(BACK, async () => { await addRedirect({ source: str(form, "source"), target: str(form, "target"), code: Number(form.get("code")), note: str(form, "note") }, user.email); return "Redirect saved. It starts working within 5 minutes."; });
 }
 export async function redirectAction(form: FormData) {
   const user = await requireSeo();
