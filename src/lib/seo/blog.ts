@@ -1,7 +1,7 @@
 // Blog posts. Posts made in the SEO panel sit in front of the ones shipped with the code and approved under Automation > Content.
 import { and, desc, eq, sql } from "drizzle-orm";
 import { db, blogPosts, businesses as businessRows, contentItems, settings, seoRedirects } from "@/db";
-import { posts as builtIn, type Post } from "@/content/posts";
+import { shippedPosts, type Post } from "@/content/posts";
 import { SLUGS, isSlug, to, type Slug } from "@/config/businesses";
 import { businessId } from "@/lib/leads";
 import { writeSetting } from "@/lib/settings";
@@ -34,7 +34,7 @@ export type SitePost = Post & { html?: string; data?: BlogData; updatedAt?: Date
 
 /** Everything a category's blog shows, newest first, featured posts on top. Falls back to the shipped posts. */
 export async function sitePosts(slug: Slug): Promise<SitePost[]> {
-  const shipped = slug === "clothing" ? builtIn : [];
+  const shipped = shippedPosts(slug);
   try {
     const [rows, approved, done] = await Promise.all([
       db.select({ post: blogPosts }).from(blogPosts).innerJoin(businessRows, eq(businessRows.id, blogPosts.businessId)).where(eq(businessRows.slug, slug))
@@ -47,7 +47,9 @@ export async function sitePosts(slug: Slug): Promise<SitePost[]> {
     }).sort((a, b) => Number(b.data!.featured) - Number(a.data!.featured));
     // A post in the panel, live or not, stands in for any older one at the same address.
     const taken = new Set(rows.map((r) => r.post.slug));
-    const older = [...approved.filter((p) => !done || !shipped.some((x) => x.slug === p.slug)), ...(done ? [] : shipped.filter((x) => !approved.some((a) => a.slug === x.slug)))];
+    // Once a site's guides are copied into the panel, the panel owns them. A site that has none there yet still shows the shipped ones.
+    const owned = done && (slug === "clothing" || rows.length > 0);
+    const older = [...approved.filter((p) => !owned || !shipped.some((x) => x.slug === p.slug)), ...(owned ? [] : shipped.filter((x) => !approved.some((a) => a.slug === x.slug)))];
     return [...own, ...older.filter((p) => !taken.has(p.slug))];
   } catch { return shipped; }
 }
@@ -59,7 +61,7 @@ export async function importPosts(actor: string) {
     const bId = await businessId(slug);
     const approved = await db.select().from(contentItems).where(and(eq(contentItems.businessId, bId), eq(contentItems.kind, "blog_post"), eq(contentItems.status, "published")));
     const fromAdmin = approved.map((i) => ({ slug: i.slug || `post-${i.id}`, topic: "News", title: i.title, excerpt: i.excerpt ?? "", body: toBlocks(i.body), at: i.publishedAt ?? i.createdAt, item: i.id }));
-    const shipped = (slug === "clothing" ? builtIn : []).filter((p) => !fromAdmin.some((a) => a.slug === p.slug)).map((p) => ({ ...p, at: new Date(), item: 0 }));
+    const shipped = shippedPosts(slug).filter((p) => !fromAdmin.some((a) => a.slug === p.slug)).map((p) => ({ ...p, at: new Date(), item: 0 }));
     for (const p of [...fromAdmin, ...shipped]) {
       const body = p.body.map((b) => `${b.h ? `<h2>${escape(b.h)}</h2>` : ""}<p>${escape(b.p)}</p>`).join("");
       const rows = await db.insert(blogPosts).values({ businessId: bId, slug: p.slug, status: "published", publishAt: p.at, title: p.title, excerpt: p.excerpt, body, data: cleanBlogData({ topic: p.topic }) })

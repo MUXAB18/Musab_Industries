@@ -16,21 +16,21 @@ export async function generateMetadata({ params }: SiteParams) {
   return seoMeta(`/${(await loadSite(params)).slug}/about`);
 }
 export default async function About({ params }: SiteParams) {
-  const { slug, b } = await loadSite(params);
+  const { slug, b, facts } = await loadSite(params);
   const dir = path.join(process.cwd(), "public", "factory", slug);
   const photos = existsSync(dir) ? readdirSync(dir).filter((f) => /\.(webp|jpe?g|png)$/i.test(f)).sort() : [];
   const alt = (f: string) => f.replace(/\.\w+$/, "").replace(/[-_]+/g, " ");
   if (slug === "leather")
     return (
       <LeatherPage>
-        <AboutView b={b} blurbs={(await getContent())[`/${slug}`]?.blurbs} photos={photos.map((f) => ({ src: `/factory/${slug}/${f}`, alt: alt(f) }))} />
+        <AboutView b={b} facts={facts} blurbs={(await getContent())[`/${slug}`]?.blurbs} photos={photos.map((f) => ({ src: `/factory/${slug}/${f}`, alt: alt(f) }))} />
         <SeoExtras path={`/${slug}/about`} />
       </LeatherPage>
     );
   if (slug === "surgical")
     return (
       <SurgicalPage>
-        <Surgical.AboutView b={b} blurbs={(await getContent())[`/${slug}`]?.blurbs} photos={photos.map((f) => ({ src: `/factory/${slug}/${f}`, alt: alt(f) }))} />
+        <Surgical.AboutView b={b} facts={facts} blurbs={(await getContent())[`/${slug}`]?.blurbs} photos={photos.map((f) => ({ src: `/factory/${slug}/${f}`, alt: alt(f) }))} />
         <SeoExtras path={`/${slug}/about`} />
       </SurgicalPage>
     );

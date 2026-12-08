@@ -90,3 +90,10 @@
 .pd-full { align-self: center; padding: 8px 0; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--accent); }
 /* The fixed clothing header is light text, so pages without a dark hero get a navy band behind it. */
 .theme-clothing .s-product::before { content: ""; position: absolute; inset: 0 0 auto; height: 96px; background: #0a1b36; }
+
+/* Company logo in the corner of the clothing product photos. Leather and surgical carry the logo on the product itself (foil stamp, laser etch). */
+.cs-art { --mark: url(/logo-watermark.png); }
+.cs-art::before {
+  content: ""; position: absolute; top: 5%; left: 5%; z-index: 3; width: clamp(34px, 17%, 78px); aspect-ratio: 520 / 299;
+  background: var(--mark) center / contain no-repeat; opacity: .92; pointer-events: none;
+}

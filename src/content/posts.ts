@@ -44,3 +44,8 @@ export const posts: Post[] = [
     ],
   },
 ];
+
+import { leatherPosts } from "./posts-leather";
+import { surgicalPosts } from "./posts-surgical";
+/** The guides shipped with the code for each business. */
+export const shippedPosts = (slug: string): Post[] => (slug === "leather" ? leatherPosts : slug === "surgical" ? surgicalPosts : posts);

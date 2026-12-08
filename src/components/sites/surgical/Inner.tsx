@@ -116,22 +116,49 @@ export function ProcessView({ steps, facts }: { steps: { title: string; text: st
   );
 }
 
+const STORY = [
+  "We make private label stainless steel instruments in Sialkot, Pakistan, for distributors, brands and buyers in Europe.",
+  "You bring a pattern name, a drawing or a reference piece. We agree the steel grade, finish and marking with you, make a sample for your approval, and only then start the bulk run. Every piece is measured against that approved sample.",
+];
+const MADE = ["dissecting-scissors", "bandage-scissors", "tissue-forceps", "needle-holder", "scalpel-handle", "retractor"];
+
 const PRINCIPLES = [
   ["Samples before bulk", "Nothing goes into a bulk run until you have approved a sample."],
   ["One approved standard", "The approved sample is the reference every piece is measured against."],
   ["A person on every request", "Each quote request is read by a person and answered by email."],
 ];
 
-export function AboutView({ b, blurbs, photos }: { b: Shop; blurbs?: Record<string, string>; photos: { src: string; alt: string }[] }) {
+export function AboutView({ b, facts, blurbs, photos }: { b: Shop; facts: Facts; blurbs?: Record<string, string>; photos: { src: string; alt: string }[] }) {
   return (
     <>
       <SurgicalPageHero title="Made in Sialkot, checked against one standard" lede={`${b.name}, part of ${GROUP_NAME}, makes ${b.madeWhat}.`} word="Sialkot" photo={picture("tweezers")} />
+      <section className="ss-sec" aria-labelledby="who-h">
+        <div className="wrap">
+          <Head id="who-h" title="Who we are" />
+          <div className="ss-story">{STORY.map((t) => <In key={t}><p>{t}</p></In>)}</div>
+          <ul className="ss-stats" aria-label="Order terms">
+            <In as="li"><b>{facts.moq}</b><span>pieces minimum per pattern</span></In>
+            <In as="li"><b>{facts.sampleDays} days</b><span>to your first sample, once the brief is agreed</span></In>
+            <In as="li"><b>{facts.leadWeeks} weeks</b><span>for bulk production after you approve the sample</span></In>
+          </ul>
+        </div>
+      </section>
       <section className="ss-sec ss-white" aria-label="How we work">
         <ul className="wrap ss-rules">
           {PRINCIPLES.map(([title, text]) => <In as="li" key={title}><h2>{title}</h2><p>{text}</p></In>)}
         </ul>
         <In className="wrap"><p className="ss-note">{MARKET_NOTE}</p></In>
         {photos.length > 0 && <ul className="wrap ss-photos">{photos.map((f) => <In as="li" key={f.src}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={f.src} alt={f.alt} loading="lazy" /></In>)}</ul>}
+      </section>
+      <section className="ss-sec" aria-labelledby="made-h">
+        <div className="wrap">
+          <Head id="made-h" title="A few things we make">Each one can be made to your steel grade, finish and marking.</Head>
+          <ul className="ss-made">
+            {MADE.map((id) => b.products.find((x) => x.id === id)).filter((x): x is SiteProduct => !!x).map((p, i) => (
+              <In as="li" key={p.id} style={{ "--i": i % 6 } as React.CSSProperties}><Link href={to("surgical", `/products/${p.id}`)}><Art product={p} /><b>{p.name}</b></Link></In>
+            ))}
+          </ul>
+        </div>
       </section>
       <Range categories={b.categories} blurbs={blurbs} title="What we make" />
       <CtaBand text="Tell us what you need made." href={quote()} label="Request a quote" />
